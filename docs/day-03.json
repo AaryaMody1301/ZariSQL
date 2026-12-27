@@ -1,0 +1,314 @@
+{
+  "python": "3.12.14",
+  "pillow": "13.0.0",
+  "system": "Linux",
+  "architecture": "x86_64",
+  "seed": 310742,
+  "holdouts": [
+    {
+      "profile": "surat_weather",
+      "year": 2024,
+      "seed": 16566494890915761566,
+      "palette": "lagoon",
+      "rows": 366,
+      "fields": 1464,
+      "nulls": 118,
+      "zeros": 5,
+      "negatives": 686,
+      "pairs": 172,
+      "mismatches": 0
+    },
+    {
+      "profile": "surat_weather",
+      "year": 2024,
+      "seed": 16743564157859981883,
+      "palette": "lac",
+      "rows": 366,
+      "fields": 1464,
+      "nulls": 122,
+      "zeros": 5,
+      "negatives": 654,
+      "pairs": 172,
+      "mismatches": 0
+    },
+    {
+      "profile": "surat_weather",
+      "year": 2024,
+      "seed": 4746222251193056028,
+      "palette": "lagoon",
+      "rows": 366,
+      "fields": 1464,
+      "nulls": 105,
+      "zeros": 7,
+      "negatives": 681,
+      "pairs": 172,
+      "mismatches": 0
+    },
+    {
+      "profile": "surat_weather",
+      "year": 2025,
+      "seed": 15958216520672982430,
+      "palette": "lagoon",
+      "rows": 365,
+      "fields": 1460,
+      "nulls": 104,
+      "zeros": 6,
+      "negatives": 679,
+      "pairs": 172,
+      "mismatches": 0,
+      "changed": {
+        "date": "2025-01-01",
+        "field": "forecast_72h_tenths_c",
+        "from": 0,
+        "to": 1,
+        "row_differences": 1,
+        "control_differences": 2,
+        "mismatches": 0
+      }
+    },
+    {
+      "profile": "surat_weather",
+      "year": 2025,
+      "seed": 143613582866810980,
+      "palette": "lac",
+      "rows": 365,
+      "fields": 1460,
+      "nulls": 125,
+      "zeros": 5,
+      "negatives": 653,
+      "pairs": 172,
+      "mismatches": 0
+    },
+    {
+      "profile": "surat_weather",
+      "year": 2025,
+      "seed": 6175637164709021758,
+      "palette": "lagoon",
+      "rows": 365,
+      "fields": 1460,
+      "nulls": 122,
+      "zeros": 5,
+      "negatives": 661,
+      "pairs": 172,
+      "mismatches": 0
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2024,
+      "seed": 8905145993688657433,
+      "palette": "lagoon",
+      "rows": 366,
+      "fields": 1464,
+      "nulls": 120,
+      "zeros": 6,
+      "negatives": 0,
+      "pairs": 172,
+      "mismatches": 0
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2024,
+      "seed": 17751108789423108686,
+      "palette": "lac",
+      "rows": 366,
+      "fields": 1464,
+      "nulls": 125,
+      "zeros": 5,
+      "negatives": 0,
+      "pairs": 172,
+      "mismatches": 0
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2024,
+      "seed": 7437858009493557929,
+      "palette": "lagoon",
+      "rows": 366,
+      "fields": 1464,
+      "nulls": 124,
+      "zeros": 4,
+      "negatives": 0,
+      "pairs": 172,
+      "mismatches": 0
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2025,
+      "seed": 784334695492966249,
+      "palette": "lagoon",
+      "rows": 365,
+      "fields": 1460,
+      "nulls": 127,
+      "zeros": 4,
+      "negatives": 0,
+      "pairs": 172,
+      "mismatches": 0,
+      "changed": {
+        "date": "2025-01-01",
+        "field": "downtime_minutes",
+        "from": 0,
+        "to": 1,
+        "row_differences": 1,
+        "control_differences": 2,
+        "mismatches": 0
+      }
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2025,
+      "seed": 15902885797257477923,
+      "palette": "lac",
+      "rows": 365,
+      "fields": 1460,
+      "nulls": 122,
+      "zeros": 5,
+      "negatives": 0,
+      "pairs": 172,
+      "mismatches": 0
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2025,
+      "seed": 14782442740650595024,
+      "palette": "lagoon",
+      "rows": 365,
+      "fields": 1460,
+      "nulls": 123,
+      "zeros": 5,
+      "negatives": 0,
+      "pairs": 172,
+      "mismatches": 0
+    }
+  ],
+  "totals": {
+    "rows": 4386,
+    "fields": 17544,
+    "nulls": 1437,
+    "zeros": 62,
+    "negatives": 4014,
+    "pairs": 2064
+  },
+  "measurements": [
+    {
+      "profile": "surat_weather",
+      "year": 2024,
+      "rows": 366,
+      "repeats": 3,
+      "parquet": "27.0.0",
+      "formats": [
+        {
+          "format": "csv",
+          "bytes": 9956,
+          "encode_ms": 0.282,
+          "decode_ms": 0.459,
+          "mismatches": 0
+        },
+        {
+          "format": "png",
+          "bytes": 1431231,
+          "encode_ms": 1052.392,
+          "decode_ms": 443.835,
+          "mismatches": 0
+        },
+        {
+          "format": "parquet",
+          "bytes": 5081,
+          "encode_ms": 0.731,
+          "decode_ms": 1.936,
+          "mismatches": 0
+        }
+      ]
+    },
+    {
+      "profile": "surat_weather",
+      "year": 2025,
+      "rows": 365,
+      "repeats": 3,
+      "parquet": "27.0.0",
+      "formats": [
+        {
+          "format": "csv",
+          "bytes": 9929,
+          "encode_ms": 0.369,
+          "decode_ms": 0.477,
+          "mismatches": 0
+        },
+        {
+          "format": "png",
+          "bytes": 1582761,
+          "encode_ms": 950.23,
+          "decode_ms": 415.371,
+          "mismatches": 0
+        },
+        {
+          "format": "parquet",
+          "bytes": 5103,
+          "encode_ms": 0.68,
+          "decode_ms": 1.609,
+          "mismatches": 0
+        }
+      ]
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2024,
+      "rows": 366,
+      "repeats": 3,
+      "parquet": "27.0.0",
+      "formats": [
+        {
+          "format": "csv",
+          "bytes": 9478,
+          "encode_ms": 0.496,
+          "decode_ms": 0.856,
+          "mismatches": 0
+        },
+        {
+          "format": "png",
+          "bytes": 1434162,
+          "encode_ms": 774.155,
+          "decode_ms": 430.491,
+          "mismatches": 0
+        },
+        {
+          "format": "parquet",
+          "bytes": 5035,
+          "encode_ms": 0.479,
+          "decode_ms": 1.474,
+          "mismatches": 0
+        }
+      ]
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2025,
+      "rows": 365,
+      "repeats": 3,
+      "parquet": "27.0.0",
+      "formats": [
+        {
+          "format": "csv",
+          "bytes": 9450,
+          "encode_ms": 0.53,
+          "decode_ms": 0.512,
+          "mismatches": 0
+        },
+        {
+          "format": "png",
+          "bytes": 1432874,
+          "encode_ms": 1170.49,
+          "decode_ms": 458.02,
+          "mismatches": 0
+        },
+        {
+          "format": "parquet",
+          "bytes": 5019,
+          "encode_ms": 0.536,
+          "decode_ms": 1.124,
+          "mismatches": 0
+        }
+      ]
+    }
+  ],
+  "mismatches": 0
+}
