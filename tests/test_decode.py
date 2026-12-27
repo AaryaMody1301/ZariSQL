@@ -108,6 +108,35 @@ def test_bounds_read_on_oversized_stream():
         read_panel(Oversized())
 
 
+@pytest.mark.parametrize(
+    "alteration", ["missing-trailer", "extra-data", "corrupt-stream"]
+)
+def test_invalid_compressed_data_with_valid_chunk_crc_is_rejected(alteration):
+    raw = WEATHER.read_bytes()
+    start = 33
+    payload = bytearray()
+    while raw[start + 4 : start + 8] == b"IDAT":
+        size = int.from_bytes(raw[start : start + 4])
+        payload.extend(raw[start + 8 : start + 8 + size])
+        start += 12 + size
+    if alteration == "missing-trailer":
+        del payload[-4:]
+    elif alteration == "extra-data":
+        payload.extend(b"trailing-data")
+    else:
+        payload[-1] ^= 1
+    part = b"IDAT" + payload
+    data = (
+        raw[:33]
+        + len(payload).to_bytes(4)
+        + part
+        + crc32(part).to_bytes(4)
+        + raw[start:]
+    )
+    with pytest.raises(DecodeError, match="unsupported_file"):
+        read_panel(BytesIO(data))
+
+
 def test_bad_input_cli_has_safe_diagnostic(tmp_path):
     path = tmp_path / "panel.png"
     path.write_bytes(b"not an image")
