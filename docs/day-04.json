@@ -1,0 +1,480 @@
+{
+  "grids": [
+    {
+      "profile": "surat_weather",
+      "year": 2024,
+      "months": {
+        "trials": 12,
+        "recovered": 1464,
+        "source_nulls": 4,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0
+      },
+      "dates": {
+        "trials": 366,
+        "recovered": 1464,
+        "source_nulls": 4,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0
+      }
+    },
+    {
+      "profile": "surat_weather",
+      "year": 2025,
+      "months": {
+        "trials": 12,
+        "recovered": 1460,
+        "source_nulls": 4,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0
+      },
+      "dates": {
+        "trials": 365,
+        "recovered": 1460,
+        "source_nulls": 4,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0
+      }
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2024,
+      "months": {
+        "trials": 12,
+        "recovered": 1464,
+        "source_nulls": 4,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0
+      },
+      "dates": {
+        "trials": 366,
+        "recovered": 1464,
+        "source_nulls": 4,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0
+      }
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2025,
+      "months": {
+        "trials": 12,
+        "recovered": 1460,
+        "source_nulls": 4,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0
+      },
+      "dates": {
+        "trials": 365,
+        "recovered": 1460,
+        "source_nulls": 4,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0
+      }
+    }
+  ],
+  "basic": {
+    "july": [
+      {
+        "file": "surat-2024-july.png",
+        "profile": "surat_weather",
+        "year": 2024,
+        "recovered": 124,
+        "source_nulls": 0,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0,
+        "from_columns": 124,
+        "example": {
+          "state": "recovered",
+          "step": 1,
+          "controls": [
+            [
+              "column",
+              10
+            ]
+          ],
+          "value": 321
+        }
+      },
+      {
+        "file": "surat-2025-july.png",
+        "profile": "surat_weather",
+        "year": 2025,
+        "recovered": 124,
+        "source_nulls": 0,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0,
+        "from_columns": 124,
+        "example": {
+          "state": "recovered",
+          "step": 1,
+          "controls": [
+            [
+              "column",
+              10
+            ]
+          ],
+          "value": 324
+        }
+      },
+      {
+        "file": "factory-2024-july.png",
+        "profile": "manufacturing",
+        "year": 2024,
+        "recovered": 124,
+        "source_nulls": 10,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0,
+        "from_columns": 124,
+        "example": {
+          "state": "recovered",
+          "step": 1,
+          "controls": [
+            [
+              "column",
+              10
+            ]
+          ],
+          "value": null
+        }
+      },
+      {
+        "file": "factory-2025-july.png",
+        "profile": "manufacturing",
+        "year": 2025,
+        "recovered": 124,
+        "source_nulls": 0,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0,
+        "from_columns": 124,
+        "example": {
+          "state": "recovered",
+          "step": 1,
+          "controls": [
+            [
+              "column",
+              10
+            ]
+          ],
+          "value": 2017
+        }
+      }
+    ],
+    "one_lost_control": {
+      "recovered": 124,
+      "source_nulls": 0,
+      "unresolved": 0,
+      "inconsistent": 0,
+      "silent_wrong": 0,
+      "failed_checks": [
+        "day/10"
+      ],
+      "example": {
+        "state": "recovered",
+        "step": 2,
+        "controls": [
+          [
+            "column",
+            1
+          ],
+          [
+            "column",
+            2
+          ],
+          [
+            "column",
+            3
+          ],
+          [
+            "column",
+            4
+          ],
+          [
+            "column",
+            5
+          ],
+          [
+            "column",
+            6
+          ],
+          [
+            "column",
+            7
+          ],
+          [
+            "column",
+            8
+          ],
+          [
+            "column",
+            9
+          ],
+          [
+            "column",
+            11
+          ],
+          [
+            "column",
+            12
+          ],
+          [
+            "column",
+            13
+          ],
+          [
+            "column",
+            14
+          ],
+          [
+            "column",
+            15
+          ],
+          [
+            "column",
+            16
+          ],
+          [
+            "column",
+            17
+          ],
+          [
+            "column",
+            18
+          ],
+          [
+            "column",
+            19
+          ],
+          [
+            "column",
+            20
+          ],
+          [
+            "column",
+            21
+          ],
+          [
+            "column",
+            22
+          ],
+          [
+            "column",
+            23
+          ],
+          [
+            "column",
+            24
+          ],
+          [
+            "column",
+            25
+          ],
+          [
+            "column",
+            26
+          ],
+          [
+            "column",
+            27
+          ],
+          [
+            "column",
+            28
+          ],
+          [
+            "column",
+            29
+          ],
+          [
+            "column",
+            30
+          ],
+          [
+            "column",
+            31
+          ],
+          [
+            "row",
+            7
+          ]
+        ],
+        "value": 324
+      }
+    },
+    "two_lost_controls": {
+      "recovered": 116,
+      "source_nulls": 0,
+      "unresolved": 8,
+      "inconsistent": 0,
+      "silent_wrong": 0,
+      "failed_checks": [
+        "day/10",
+        "day/11"
+      ],
+      "example": {
+        "state": "unresolved",
+        "step": 0,
+        "controls": [
+          [
+            "row",
+            7
+          ]
+        ],
+        "reason": "no singleton control"
+      }
+    },
+    "contradiction": {
+      "recovered": 3,
+      "source_nulls": 0,
+      "unresolved": 0,
+      "inconsistent": 1,
+      "silent_wrong": 0,
+      "deductions": [
+        [
+          324,
+          1
+        ],
+        [
+          325,
+          1
+        ]
+      ],
+      "example": {
+        "state": "inconsistent",
+        "step": 0,
+        "controls": [
+          [
+            "column",
+            10
+          ],
+          [
+            "row",
+            7
+          ]
+        ],
+        "reason": "row and column deductions disagree"
+      }
+    },
+    "damaged_flower": {
+      "recovered": 0,
+      "source_nulls": 0,
+      "unresolved": 4,
+      "inconsistent": 0,
+      "silent_wrong": 0,
+      "code": "bad_check",
+      "example": {
+        "state": "unresolved",
+        "step": 0,
+        "controls": [
+          [
+            "row",
+            7
+          ],
+          [
+            "column",
+            10
+          ]
+        ],
+        "reason": "damaged evidence"
+      }
+    },
+    "rectangle": {
+      "recovered": 0,
+      "source_nulls": 0,
+      "unresolved": 16,
+      "inconsistent": 0,
+      "silent_wrong": 0,
+      "files": [
+        "four-a.png",
+        "four-b.png"
+      ],
+      "identical_pixels": true,
+      "all_surviving_constraints": true,
+      "completions_tenths": [
+        [
+          300,
+          340,
+          340,
+          300
+        ],
+        [
+          320,
+          320,
+          320,
+          320
+        ]
+      ],
+      "row_residuals": [
+        [
+          640,
+          2
+        ],
+        [
+          640,
+          2
+        ]
+      ],
+      "column_residuals": [
+        [
+          640,
+          2
+        ],
+        [
+          640,
+          2
+        ]
+      ],
+      "mean_c": 32.0,
+      "reached_34": [
+        true,
+        false
+      ]
+    }
+  },
+  "weighted": [
+    {
+      "file": "weighted-a.png",
+      "control_bytes": 252,
+      "intact_basic_bytes": 1582669,
+      "intact_weighted_bytes": 1593649,
+      "extra_png_bytes": 10980,
+      "damaged_bytes": 1595094,
+      "recovered": 16,
+      "silent_wrong": 0,
+      "values_tenths": [
+        300,
+        340,
+        340,
+        300
+      ]
+    },
+    {
+      "file": "weighted-b.png",
+      "control_bytes": 252,
+      "intact_basic_bytes": 1582624,
+      "intact_weighted_bytes": 1593644,
+      "extra_png_bytes": 11020,
+      "damaged_bytes": 1595138,
+      "recovered": 16,
+      "silent_wrong": 0,
+      "values_tenths": [
+        320,
+        320,
+        320,
+        320
+      ]
+    }
+  ]
+}

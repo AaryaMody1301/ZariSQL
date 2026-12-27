@@ -22,7 +22,7 @@ from zarisql.weave import render
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def isolated_read(image: Image.Image) -> dict:
+def isolated_read(image: Image.Image, *, weighted: bool = False) -> dict:
     """Stage one clean image in a new directory and wait for the reader to exit."""
     with TemporaryDirectory() as directory:
         work = Path(directory)
@@ -30,6 +30,8 @@ def isolated_read(image: Image.Image) -> dict:
         package.mkdir()
         for stem in ("contract.py", "pixels.py", "decode.py"):
             shutil.copyfile(ROOT / "zarisql" / stem, package / stem)
+        if weighted:
+            shutil.copyfile(ROOT / "zarisql" / "weighted.py", package / "weighted.py")
         shutil.copyfile(ROOT / "tools" / "reader_child.py", work / "reader_child.py")
         pillow = Path(Image.__file__).resolve().parent
         for lib in (pillow, pillow.parent / "pillow.libs"):

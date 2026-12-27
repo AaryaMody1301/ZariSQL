@@ -1,16 +1,17 @@
 # ZariSQL feasibility status
 
-**Day 3 passed.** Across 12 blind synthetic calendars the reader matched
-17,544 fields and their null masks with zero mismatches.
-See the [results](#day-3-blind-decoding) and [machine-readable evidence](day-03.json).
-The next prompt is `Day_04_Recovery_Test.txt`.
+**Day 4 passed.** All 496 erased July fields matched their withheld
+values or source nulls. Two different four-hole completions had identical
+surviving pixels. See the [results](#day-4-recovery), [proof](RECOVERY.md)
+and [machine-readable evidence](day-04.json).
+The next prompt is `Day_05_SQL_and_Decision.txt`.
 
 | Day | Question | Status |
 | --- | --- | --- |
 | 1 · Data | Can both profiles represent complete years with unambiguous units and missingness? | Passed |
 | 2 · Artwork | Can a visible textile carry the fields and controls? | Passed spot checks |
 | 3 · Independent decoding | Can a separate reader extract previously unseen values? | Passed blind round trips |
-| 4 · Recovery | Which missing values are determined and which remain ambiguous? | Pending |
+| 4 · Recovery | Which missing values are determined and which remain ambiguous? | Passed tested erasures and ambiguity proof |
 | 5 · SQL and decision | Which query results are provable? Should work proceed, change or stop? | Pending |
 
 ## Day 1 · Measured synthetic files
@@ -302,6 +303,114 @@ strace -f -qq -yy -e trace=network -e signal=none -o /tmp/zarisql-holdouts.trace
   matched the saved JSON after excluding timing fields. No live weather
   retrieval or paid service was used. Additional spending was ₹0.
 
-No Day 3 blockers remain. Results apply to the synthetic version 1
-panels and tested damage cases. No missing value was recovered and no SQL
-claim was tested. The next prompt is `Day_04_Recovery_Test.txt`.
+Day 3 ended with the intact synthetic round trips and damage diagnostics.
+It made no recovery or SQL claim.
+
+## Day 4 recovery
+
+**PASS.** The base on `codex/day-01-data-contract` was
+`6475a945124a873686c80b56edfad7e640db14da`, the merge of [PR #3](https://github.com/AaryaMody1301/ZariSQL/pull/3).
+The original 141 tests passed and the Day 3 command again matched all
+17,544 fields, masks and 2,064 control pairs. Its JSON matched the
+checked-in run except elapsed times. At the Day 4 tip, inspect the changes
+with `git diff --stat 6475a94 HEAD`.
+
+### Measured evidence
+
+The [run report](day-04.json) counts fields, with each erased flower losing
+four. **Zero silent wrong repairs** occurred in the executed comparisons.
+Rows in the table are separate trials and can cover the same date.
+
+| Experiment | Evidence and examples | Outcome |
+| --- | --- | --- |
+| Whole months on typed grids | 12 months × 2 profiles × 2 years | 48 trials, 5,848 of 5,848 recovered, including 16 source nulls |
+| Single dates on typed grids | Every real date in the four calendars | 1,462 trials, 5,848 of 5,848 recovered, including 16 source nulls |
+| All July flowers removed | [Weather 2024](../artwork/day04/surat-2024-july.png), [weather 2025](../artwork/day04/surat-2025-july.png), [factory 2024](../artwork/day04/factory-2024-july.png), [factory 2025](../artwork/day04/factory-2025-july.png) | 124 dates, all 496 fields recovered from columns, including 10 source nulls |
+| July plus a failed column check | Day 10 border missing | 120 fields from columns, 4 from July's row in round two |
+| July plus two failed columns | Days 10 and 11 borders missing | 116 recovered, 8 unresolved |
+| Competing valid checks | July 10 weather, 324 versus 325 tenths | 1 inconsistent field withheld, 3 independently recovered |
+| Failed flower check | One reflected stitch on July 10 | 4 damaged fields unresolved, 0 repairs |
+| Four erased flowers | [Basic A](../artwork/day04/four-a.png) and [basic B](../artwork/day04/four-b.png) | Identical remaining pixels, 16 unresolved, 0 guesses |
+| Optional reinforced copies | [Weighted A](../artwork/day04/weighted-a.png) and [weighted B](../artwork/day04/weighted-b.png) | 16 of 16 fields recovered in each |
+
+The weather and 2025 factory July trials began with the Day 2 images.
+The fourth used a new synthetic 2024 factory holdout (parent seed 4704)
+to test nulls inside July. Every July tile, including its check, was
+covered by an opaque solid fill across x = 128–4095 and y = 960–1087.
+The parent reloaded the damaged file, copied only RGB pixels into a
+renamed PNG and passed that single input through the [Day 3 isolation
+procedure](#isolation-and-limits). All original rows, seeds and annual
+controls stayed out of the reader and recovery calls. The parent checked
+repairs against withheld records and independently regrouped the visible
+controls after the isolated process exited.
+
+Both basic witnesses satisfy every surviving constraint. For the first
+weather field on June 10–11 and July 10–11, the residuals are 640 tenths
+and two valid contributions per row. All four must average **32 °C**.
+One completion reaches 34 °C and the other never does. The [derivation](RECOVERY.md)
+shows why that threshold cannot be inferred and why a stalled algorithm
+alone cannot establish ambiguity.
+
+### Reinforcement cost and scope
+
+After the basic experiment passed, the separate W1 trials added 252
+bytes of control data in the right rail before erasing the same flowers.
+The intact version 1 and reinforced PNGs were compared with the same
+palette, dimensions and Pillow compression level 6.
+
+| Witness | Basic bytes | Reinforced bytes | Additional PNG bytes |
+| --- | ---: | ---: | ---: |
+| A | 1,582,669 | 1,593,649 | 10,980 |
+| B | 1,582,624 | 1,593,644 | 11,020 |
+
+The extra day-weighted sums and validity counts resolve these two lost
+positions per affected month. They require intact supplementary controls.
+The experiment gives no general guarantee for three or more losses per
+month. The original basic evidence remained unchanged.
+
+### Reproduction and checks
+
+From the repository root in the prepared Linux environment, the single
+Day 4 command prints JSON and regenerates the eight damaged panels.
+
+```sh
+python -B -m tools.day04 > docs/day-04.json
+```
+
+The following checks include the Day 3 repeat, the numeric-only suite,
+and separate traces for the full tests and the Day 4 experiment. The
+trace files can be placed in any temporary directory.
+
+```sh
+python -B -m zarisql validate
+python -B -m tools.day03 --seed 310742
+python -B -m pytest -q tests/test_recovery.py tests/test_repair.py -W error
+ruff check --no-cache .
+ruff format --no-cache --check .
+git diff --check
+strace -f -qq -yy -e trace=network -e signal=none -o /tmp/zarisql-tests.trace python -B -m pytest -q -p no:cacheprovider
+strace -f -qq -yy -e trace=network -e signal=none -o /tmp/zarisql-day04.trace python -B -m tools.day04
+```
+
+- **186 passed, 0 failed, 0 skipped.** Both Ruff checks passed. The
+  3,256 trace entries for tests and 2,985 for Day 4 were local file
+  copies. No socket activity, live retrieval, paid service or private
+  data was involved. Additional spending was ₹0.
+- A second run with `python -B -m tools.day04 --out /tmp/zarisql-day04`
+  in a fresh output directory reproduced the JSON results and all eight
+  PNGs. The saved basic A and B files also matched byte for byte.
+- The [numeric solver](../zarisql/recovery.py) and [calendar adapter](../zarisql/repair.py)
+  were exercised first and committed at `d5642c6`. An early numeric test
+  caught the consistency check traversing control labels instead of gap
+  coordinates. The same test passed after the implementation was fixed.
+  Both modules are unchanged in the image trials.
+- [Grid trials](../tools/grids.py), [damage trials](../tools/damage.py)
+  and [the runner](../tools/day04.py) preserve the separation between
+  observations and the comparison key. The basic image cases passed at
+  `f88c493`. The optional [writer and comparison](../tools/reinforced.py)
+  use a separate [reader](../zarisql/weighted.py) and [pair calculation](../zarisql/pairs.py).
+
+No Day 4 blockers remain. The results require a readable file, known
+erasure addresses and enough intact, reliable border evidence. Untested
+damage patterns and missing controls can leave results unresolved. No
+SQL decision has been made. The next prompt is `Day_05_SQL_and_Decision.txt`.

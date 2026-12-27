@@ -52,6 +52,8 @@ def run():
     import_module("calendar")
     import_module("PIL.PngImagePlugin")
     modules = [StagedSource(stem) for stem in ("contract", "pixels", "decode")]
+    if Path("zarisql/weighted.py").is_file():
+        modules.append(StagedSource("weighted"))
     restrict_syscalls()
     try:
         open("input.png", "rb").close()
@@ -62,7 +64,7 @@ def run():
     for loader in modules:
         sys.modules[loader.name] = loader.module
         loader.exec_module(loader.module)
-    result = sys.modules["zarisql.decode"].read_panel(sys.stdin.buffer)
+    result = modules[-1].module.read_panel(sys.stdin.buffer)
     print(json.dumps(result, separators=(",", ":")))
 
 
