@@ -1,62 +1,35 @@
-"""Offline recovery experiment. Source records stay in this comparison harness."""
+"""Run the Day 4 synthetic recovery experiments locally and print JSON evidence."""
 
+import argparse
+import json
 from pathlib import Path
 
-from zarisql.contract import build_grid, controls
-from zarisql.datasets import read_records
-from zarisql.recovery import Gap
-from zarisql.repair import recover_fields
+from zarisql.contract import FIELDS
 
-ROOT = Path(__file__).resolve().parents[1]
+from .damage import damage_trials, require
+from .grids import grid_trials
 
 
-def source(profile, year):
-    path = ROOT / "data" / f"synthetic_{profile}_{year}.csv"
-    return dict(read_records(path, profile))
+def run(out):
+    grids = [grid_trials(profile, year) for profile in FIELDS for year in (2024, 2025)]
+    for group in grids:
+        for mask in ("months", "dates"):
+            counts = group[mask]
+            require(
+                counts["recovered"] == (366 if group["year"] == 2024 else 365) * 4
+                and not counts["silent_wrong"],
+                "numeric grid failed",
+            )
+    basic = damage_trials(out)
+    return {"grids": grids, "basic": basic}
 
 
-def score(rows, truth, hidden):
-    """Compare only after solving. Count withheld fields separately from direct ones."""
-    if rows.keys() != truth.keys():
-        raise AssertionError("recovery changed calendar addresses")
-    counts = {
-        "recovered": 0,
-        "source_nulls": 0,
-        "unresolved": 0,
-        "inconsistent": 0,
-        "silent_wrong": 0,
-    }
-    for day, row in rows.items():
-        for field, value in zip(row, truth[day], strict=True):
-            if day not in hidden:
-                if field.state != "direct" or field.value != value:
-                    raise AssertionError(f"changed direct field on {day}")
-                continue
-            counts[field.state] += 1
-            if field.state == "recovered":
-                counts["source_nulls"] += int(field.value is None)
-                counts["silent_wrong"] += int(
-                    type(field.value) is not type(value) or field.value != value
-                )
-                if not field.controls:
-                    raise AssertionError("unsupported recovery")
-    return counts
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=Path("artwork/day04"))
+    args = parser.parse_args()
+    print(json.dumps(run(args.out), indent=2))
 
 
-def grid_trials(profile, year):
-    truth = source(profile, year)
-    groups = controls(build_grid(profile, year, truth.items()))
-    del groups["year", 0]
-    months = [{d for d in truth if d.month == m} for m in range(1, 13)]
-    report = {"profile": profile, "year": year}
-    for label, masks in [("months", months), ("dates", [{d} for d in truth])]:
-        totals = {"trials": len(masks)}
-        for hidden in masks:
-            cells = {
-                d: (Gap.ERASED,) * 4 if d in hidden else row for d, row in truth.items()
-            }
-            solved = recover_fields(profile, cells, groups)
-            for key, count in score(solved, truth, hidden).items():
-                totals[key] = totals.get(key, 0) + count
-        report[label] = totals
-    return report
+if __name__ == "__main__":
+    main()

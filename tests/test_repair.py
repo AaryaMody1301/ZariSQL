@@ -5,7 +5,7 @@ from itertools import product
 
 import pytest
 
-from tools.day04 import grid_trials
+from tools.grids import grid_trials
 from zarisql.contract import FACTORY, WEATHER
 from zarisql.recovery import Gap
 from zarisql.repair import recover_fields, recover_report
