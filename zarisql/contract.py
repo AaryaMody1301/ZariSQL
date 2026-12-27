@@ -39,7 +39,8 @@ type Record = tuple[date, Values]
 type Grid = tuple[tuple[Values | Slot, ...], ...]
 
 
-def _check_values(profile: str, day: date, values: Values) -> None:
+def validate_values(profile: str, day: date, values: Values) -> None:
+    """Check the source units and count relationships before using a day's values."""
     fields = FIELDS[profile]
     if values is Slot.ERASED:
         raise ValueError(f"{day}: erased day cannot enter source data")
@@ -73,7 +74,7 @@ def build_grid(profile: str, year: int, records: Iterable[Record]) -> Grid:
             raise ValueError(f"{day}: invalid date or wrong year for {year}")
         if day in by_date:
             raise ValueError(f"{day}: duplicate date")
-        _check_values(profile, day, values)
+        validate_values(profile, day, values)
         by_date[day] = values
 
     rows = []
