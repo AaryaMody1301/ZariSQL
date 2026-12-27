@@ -1,0 +1,2 @@
+# Keep measured CSV sizes and control comparisons stable across checkouts.
+data/*.csv text eol=lf
