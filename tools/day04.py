@@ -8,6 +8,7 @@ from zarisql.contract import FIELDS
 
 from .damage import damage_trials, require
 from .grids import grid_trials
+from .reinforced import reinforced_trials
 
 
 def run(out):
@@ -21,7 +22,7 @@ def run(out):
                 "numeric grid failed",
             )
     basic = damage_trials(out)
-    return {"grids": grids, "basic": basic}
+    return {"grids": grids, "basic": basic, "weighted": reinforced_trials(out)}
 
 
 def main():

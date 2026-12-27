@@ -2,10 +2,16 @@
 
 ZariSQL explores which SQL results can still be proven when parts of a dataset are missing.
 
-**Day 3 of 5 · Independent PNG reading.** Each flower carries one day of synthetic data.
+**Day 4 of 5 · Recovery from erased flowers.** Each flower carries one day of synthetic data.
 Four petals hold four measurements in a 12 × 31 calendar. The gold borders
 carry the sum and number of known values for each field by month and by
 day of the month.
+
+Removing all 31 July flowers left each affected column with one unknown.
+The surviving controls determined every July field. A different pattern
+gave two valid answers. In [these four gaps](artwork/day04/four-a.png)
+the 24-hour forecast must average **32 °C**, but the surviving pixels
+cannot establish whether it reached 34 °C. See the [proof](docs/RECOVERY.md).
 
 [![Synthetic Surat weather in indigo and teal, with a gold border and paisley pallu](artwork/preview-lagoon.png)](artwork/surat-2025.png)
 
@@ -45,6 +51,21 @@ the normalized integers, a field-by-field evidence map and the surviving
 border totals. Check the exit code before using the rows. Zero means the
 panel passed all checks, 1 indicates damaged evidence and 2 indicates a
 file, header or calendar error. See the [output contract](docs/FORMAT.md#reader-output).
+
+## Reproduce the recovery experiment
+
+On the prepared Linux host with `libseccomp.so.2`, run
+
+```sh
+python -B -m tools.day04 --out /tmp/zarisql-day04
+```
+
+This command emits a JSON report and saves damaged PNG examples under the
+chosen directory. The [saved run](docs/day-04.json) includes all single-date
+and monthly grid trials, July panel results, missing and contradictory
+controls, and a separate weighted comparison. The [numeric solver](zarisql/recovery.py)
+needs only Python. Use the [examples](docs/RECOVERY.md#inspect-a-repair)
+to inspect its decisions.
 
 ## Reproduce the blind experiment
 
