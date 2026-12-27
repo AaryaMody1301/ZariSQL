@@ -39,6 +39,15 @@ type Record = tuple[date, Values]
 type Grid = tuple[tuple[Values | Slot, ...], ...]
 
 
+def field_bounds(profile: str, field: str) -> tuple[int, int]:
+    """Inclusive source bounds shared by record and aggregate validation."""
+    if field not in FIELDS[profile]:
+        raise ValueError(f"unknown field {field!r} for {profile}")
+    if profile == WEATHER:
+        return -1000, 1000
+    return 0, 1440 if field == "downtime_minutes" else NULL_CODE - 1
+
+
 def validate_values(profile: str, day: date, values: Values) -> None:
     """Check the source units and count relationships before using a day's values."""
     fields = FIELDS[profile]
@@ -49,10 +58,7 @@ def validate_values(profile: str, day: date, values: Values) -> None:
     for field, value in zip(fields, values, strict=True):
         if value is None:
             continue
-        if profile == WEATHER:
-            low, high = -1000, 1000
-        else:
-            low, high = 0, 1440 if field == "downtime_minutes" else NULL_CODE - 1
+        low, high = field_bounds(profile, field)
         if type(value) is not int or not low <= value <= high:
             raise ValueError(
                 f"{day}: {field} must be an integer in [{low}, {high}] or null"

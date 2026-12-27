@@ -1,0 +1,186 @@
+"""Read one version 1 PNG as normalized integers, field evidence and controls."""
+
+import json
+import sys
+from calendar import monthrange
+from datetime import date
+from typing import BinaryIO
+
+from .contract import FACTORY, FIELDS, NULL_CODE, WEATHER, field_bounds, validate_values
+from .pixels import BORDER, FLOWER, DecodeError, bit, checked, load_panel
+
+# Public field IDs and packed unit/scale descriptors, in clockwise order.
+_DESCRIPTORS = {
+    1: (WEATHER, bytes.fromhex("0111 0211 0311 0411")),
+    2: (FACTORY, bytes.fromhex("0520 0620 0720 0830")),
+}
+_UNITS = {1: "°C", 2: "units", 3: "minutes"}
+
+
+def _header(pixels) -> tuple[bytes, dict]:
+    try:
+        body = checked(pixels, 4160, 1792, BORDER)
+    except DecodeError as exc:
+        raise DecodeError(
+            "invalid_header", f"check orientation or header damage ({exc})"
+        ) from exc
+    year = int.from_bytes(body[6:8])
+    if (
+        body[:5] != b"ZARI\x01"
+        or body[5] not in _DESCRIPTORS
+        or not 1 <= year <= 9999
+        or body[8:11] != b"\x01\x01\x0c"
+    ):
+        raise DecodeError(
+            "invalid_header", "unsupported signature, flags, profile, year or bit width"
+        )
+    profile, required = _DESCRIPTORS[body[5]]
+    if body[11:] != required:
+        raise DecodeError("invalid_header", "wrong field order, unit or scale")
+    fields = [
+        {"name": field, "unit": _UNITS[unit >> 4], "scale": unit & 15}
+        for field, unit in zip(FIELDS[profile], body[12::2], strict=True)
+    ]
+    return body, {
+        "profile": profile,
+        "version": body[4],
+        "year": year,
+        "fields": fields,
+        "origin": "synthetic",
+        "protection": "basic",
+        "bits": body[10],
+    }
+
+
+def _flower(image, pixels, x, y, header, profile, day):
+    # A solid tile cannot have a valid marker. Inspect all pixels in this
+    # case so a damaged centre alone never qualifies as a deliberate erasure.
+    try:
+        marker = bit(pixels, x, y)
+    except DecodeError as exc:
+        if image.crop((x - 64, y - 64, x + 64, y + 64)).getcolors(1):
+            raise DecodeError("erased", "uniform tile, including its check") from exc
+        raise
+    if marker:
+        raise DecodeError("invalid_date", f"unexpected padding on {day}")
+    context = header + bytes((ord("D"), day.month, day.day))
+    word = int.from_bytes(checked(pixels, x, y, FLOWER, context))
+    codes = [(word >> shift) & 0xFFF for shift in (36, 24, 12, 0)]
+    bias = 1000 if profile == WEATHER else 0
+    values = tuple(None if v == NULL_CODE else v - bias for v in codes)
+    try:
+        validate_values(profile, day, values)
+    except ValueError as exc:
+        raise DecodeError("invalid_value", str(exc)) from exc
+    return list(values)
+
+
+def _control(body: bytes, profile: str, group: list) -> list:
+    """Check padding, ranges and agreement with all intact measurements."""
+    word = int.from_bytes(body)
+    if word & 15:
+        raise DecodeError("invalid_control", "nonzero alignment bits")
+    pairs = []
+    missing = group.count(None)
+    for i, field in enumerate(FIELDS[profile]):
+        pair = word >> (4 + 37 * (3 - i))
+        count = pair & 31
+        total = (pair >> 5) & 0xFFFFFFFF
+        if total >= 1 << 31:
+            total -= 1 << 32
+        low, high = field_bounds(profile, field)
+        if count > len(group) or not low * count <= total <= high * count:
+            raise DecodeError("invalid_control", f"{field} sum or count outside bounds")
+        known = [row[i] for row in group if row is not None and row[i] is not None]
+        if not missing and (sum(known), len(known)) != (total, count):
+            raise DecodeError(
+                "control_mismatch", f"{field} disagrees with intact cells"
+            )
+        pairs.append([total, count])
+    return pairs
+
+
+def read_panel(source: BinaryIO) -> dict:
+    """Return only checked rows. Missing evidence never becomes a field null."""
+    with load_panel(source) as image:
+        pixels = image.load()
+        header, meta = _header(pixels)
+        profile, year = meta["profile"], meta["year"]
+        rows, evidence, issues = {}, {}, []
+        groups = {"month": {}, "day": {}}
+        for m in range(1, 13):
+            length = monthrange(year, m)[1]
+            y = 256 + 128 * (m - 1)
+            for d in range(1, 32):
+                x = 192 + 128 * (d - 1)
+                if d > length:
+                    if bit(pixels, x, y) != 1:
+                        raise DecodeError(
+                            "invalid_date", f"flower on {year:04}-{m:02}-{d:02}"
+                        )
+                    continue
+                day = date(year, m, d)
+                stamp = day.isoformat()
+                try:
+                    values = _flower(image, pixels, x, y, header, profile, day)
+                except DecodeError as exc:
+                    if exc.code == "invalid_date":
+                        raise
+                    issues.append({"at": stamp, "code": exc.code, "detail": exc.detail})
+                    evidence[stamp] = [exc.code] * 4
+                    values = None
+                else:
+                    rows[stamp] = values
+                    evidence[stamp] = [
+                        "source_null" if v is None else "value" for v in values
+                    ]
+                groups["month"].setdefault(m, []).append(values)
+                groups["day"].setdefault(d, []).append(values)
+
+        controls = {"month": {}, "day": {}}
+        for axis, blocks in groups.items():
+            for index, group in blocks.items():
+                offset = 128 * (index - 1)
+                if axis == "month":
+                    x, y, tag = 4160, 256 + offset, b"M"
+                else:
+                    x, y, tag = 192 + offset, 1792, b"C"
+                try:
+                    block = checked(pixels, x, y, BORDER, header + tag + bytes([index]))
+                    controls[axis][str(index)] = _control(block, profile, group)
+                except DecodeError as exc:
+                    issues.append(
+                        {
+                            "at": f"{axis}/{index}",
+                            "code": exc.code,
+                            "detail": exc.detail,
+                        }
+                    )
+
+    return {
+        "status": "damaged" if issues else "ok",
+        "header": meta,
+        "rows": rows,
+        "evidence": evidence,
+        "controls": controls,
+        "issues": issues,
+    }
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("Usage: python -m zarisql.decode PANEL.png", file=sys.stderr)
+        return 2
+    try:
+        with open(sys.argv[1], "rb") as stream:
+            result = read_panel(stream)
+    except (DecodeError, OSError) as exc:
+        code = exc.code if isinstance(exc, DecodeError) else "file_error"
+        print(json.dumps({"code": code, "detail": str(exc)}), file=sys.stderr)
+        return 2
+    print(json.dumps(result, separators=(",", ":")))
+    return int(result["status"] != "ok")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
