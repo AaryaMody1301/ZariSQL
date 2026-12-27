@@ -2,7 +2,7 @@
 
 ZariSQL explores which SQL results can still be proven when parts of a dataset are missing.
 
-**Day 2 of 5 · Visible PNGs.** Each flower carries one day of synthetic data.
+**Day 3 of 5 · Independent PNG reading.** Each flower carries one day of synthetic data.
 Four petals hold four measurements in a 12 × 31 calendar. The gold borders
 carry the sum and number of known values for each field by month and by
 day of the month.
@@ -13,7 +13,7 @@ Open the original [2025 weather](artwork/surat-2025.png),
 [2025 factory](artwork/factory-2025.png) or [2024 leap-year weather](artwork/surat-2024.png)
 panel at full resolution. The [maroon preview](artwork/preview-lac.png)
 and [8× close-up of January 1](artwork/motif.png) are for viewing.
-Independent decoding remains a Day 3 test.
+Only full panels have the complete pixel map.
 
 For example, the [2025 factory calendar](data/synthetic_manufacturing_2025.csv)
 records zero units produced on January 5 and leaves production blank on
@@ -30,6 +30,7 @@ CSV generation and validation use only the standard library.
 ```sh
 python -m zarisql validate
 python -m zarisql.weave
+python -m zarisql.decode artwork/surat-2025.png > decoded.json
 python -m pytest -q
 ```
 
@@ -38,6 +39,27 @@ under [artwork/](artwork/). To use a separate directory, run
 `python -m zarisql.weave --data data --out samples`.
 To regenerate the four source CSVs and their controls, run
 `python -m zarisql generate`. Validation only reads those files.
+
+The [reader](zarisql/decode.py) accepts a single panel. Its JSON contains
+the normalized integers, a field-by-field evidence map and the surviving
+border totals. Check the exit code before using the rows. Zero means the
+panel passed all checks, 1 indicates damaged evidence and 2 indicates a
+file, header or calendar error. See the [output contract](docs/FORMAT.md#reader-output).
+
+## Reproduce the blind experiment
+
+On the prepared Linux host with `libseccomp.so.2`, run
+
+```sh
+python -B -m tools.day03 --seed 310742
+```
+
+The harness stages one renamed image per reader process, compares the
+answers after exit and measures the four Day 1 calendars. Pass a different
+seed for new synthetic calendars. The ordinary reader needs only Python
+and Pillow. The benchmark uses PyArrow when present and records its absence
+otherwise. See the [run report](docs/day-03.json) and
+[isolation limits](docs/STATUS.md#day-3-blind-decoding).
 
 ## Inspect the results
 

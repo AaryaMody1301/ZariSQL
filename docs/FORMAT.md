@@ -2,7 +2,8 @@
 
 To read a panel from pixels alone, start with the [pixel map](#pixel-map).
 The calendar and field tables below define the meaning of the recovered integers.
-The visible layout is fixed for this pilot. An independent round trip is pending.
+The visible layout is fixed for this pilot. The [reader output](#reader-output)
+keeps missing evidence separate from verified source nulls.
 
 A profile-year has one record per Gregorian date. Rows 1–12 represent months
 and columns 1–31 represent the day of the month. The logical cell for March 7
@@ -327,3 +328,50 @@ bytes. The January pairs are (8400, 30), (8725, 31), (8675, 31) and
 Header    5A 41 52 49 01 01 07 E9 01 01 0C 01 11 02 11 03 11 04 11 D7 43
 January   00 00 20 D0 F0 00 01 10 AF C0 00 08 78 FE 00 00 43 C5 F0 3A F1
 ```
+
+## Reader output
+
+Pass an original PNG to `python -m zarisql.decode PANEL.png` or call
+`zarisql.decode.read_panel(binary_stream)`. The reader caps input at
+32 MiB. It checks the signature, exact dimensions, 8-bit RGB layout,
+chunk lengths, ordering and chunk CRCs before handing the bounded file
+to Pillow. A bounded zlib pass requires exactly the RGB bytes and
+filter bytes for the declared interlace mode in one complete stream.
+The fixed raster has 9,830,400 pixels. The header at the
+published corner establishes orientation. The reader never searches for
+a rotation, consults another panel or uses a filename to infer values.
+
+| Exit | Meaning | Output |
+| --- | --- | --- |
+| 0 | `ok` | A complete JSON object on stdout |
+| 1 | `damaged` | A partial JSON object on stdout with one or more issues |
+| 2 | Rejected input | No table. A diagnostic on stderr identifies the file, header, date or padding fault |
+
+The JSON keys are as follows.
+
+- `header` gives the version, synthetic origin, protection, profile, year,
+  bit width and four field descriptors in clockwise order. Each descriptor
+  has a name, display unit and decimal scale exponent. For example, a
+  weather value of −3 with scale 1 represents −0.3 °C.
+- `rows` maps each checked ISO date to four integers or verified JSON
+  nulls. There is no row for a non-date or an unreadable flower.
+- `evidence` maps every real date to four states in the same field order.
+  `value` includes zero. Only `source_null` permits a null in `rows`.
+  A uniform tile gives `erased`, a broken stitch gives `invalid_symbol`,
+  a failed flower CRC gives `bad_check` and a forbidden value or count
+  relationship gives `invalid_value`. All four states in a failed flower
+  reflect its shared check boundary.
+- `controls` has `month` and `day` maps. Keys are one-based decimal strings.
+  Each group holds four `[sum, count]` pairs. Failed blocks are omitted.
+  An intact group is also compared with the checked values. Groups
+  spanning unreadable flowers keep their independently checked, bounded
+  source controls. Equality with a partial sum is never required.
+- `issues` lists the affected ISO date or control group, a code and a
+  diagnostic. A disagreement between a checked border and intact cells
+  gives `control_mismatch`. The reader cannot establish which side caused
+  the conflict. Only `status` equal to `ok` denotes a complete result.
+
+For example, the 2025 weather panel has `[null, 302, 339, 296]` for
+January 9 with evidence `["source_null", "value", "value", "value"]`.
+Erasing that tile removes the row and leaves four `erased` states.
+The reader does not estimate any missing measurement.
