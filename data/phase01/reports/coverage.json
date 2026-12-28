@@ -1,0 +1,111 @@
+{
+  "surat_gfs_era5_2025": {
+    "days": 365,
+    "csv_parquet_equal": true,
+    "fields": {
+      "forecast_24h": {
+        "valid": 365,
+        "null": 0,
+        "sum": 114952
+      },
+      "forecast_72h": {
+        "valid": 365,
+        "null": 0,
+        "sum": 114254
+      },
+      "forecast_168h": {
+        "valid": 365,
+        "null": 0,
+        "sum": 114334
+      },
+      "reference": {
+        "valid": 365,
+        "null": 0,
+        "sum": 108645
+      }
+    },
+    "paired_days_by_lead_hours": {
+      "24": 365,
+      "72": 365,
+      "168": 365
+    },
+    "common_days": 365,
+    "missing_date_field_reason": [],
+    "strict_168h_wins": 113,
+    "examples_tenths_c": [
+      [
+        "2025-01-07",
+        289,
+        294,
+        268,
+        258
+      ],
+      [
+        "2025-01-13",
+        299,
+        296,
+        289,
+        256
+      ],
+      [
+        "2025-01-17",
+        317,
+        320,
+        293,
+        258
+      ]
+    ]
+  },
+  "synthetic_factory_a_2025": {
+    "days": 365,
+    "csv_parquet_equal": true,
+    "fields": {
+      "units_produced": {
+        "valid": 364,
+        "null": 1,
+        "sum": 396832
+      },
+      "units_inspected": {
+        "valid": 364,
+        "null": 1,
+        "sum": 382800
+      },
+      "units_rejected": {
+        "valid": 364,
+        "null": 1,
+        "sum": 3840
+      },
+      "downtime_minutes": {
+        "valid": 364,
+        "null": 1,
+        "sum": 60553
+      }
+    }
+  },
+  "synthetic_factory_b_2025": {
+    "days": 365,
+    "csv_parquet_equal": true,
+    "fields": {
+      "units_produced": {
+        "valid": 364,
+        "null": 1,
+        "sum": 396832
+      },
+      "units_inspected": {
+        "valid": 364,
+        "null": 1,
+        "sum": 382800
+      },
+      "units_rejected": {
+        "valid": 364,
+        "null": 1,
+        "sum": 3840
+      },
+      "downtime_minutes": {
+        "valid": 364,
+        "null": 1,
+        "sum": 60553
+      }
+    }
+  }
+}

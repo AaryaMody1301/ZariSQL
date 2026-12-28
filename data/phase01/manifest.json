@@ -1,0 +1,412 @@
+{
+  "year": 2025,
+  "grain": "one Gregorian date per series, ascending",
+  "weather": {
+    "series": "surat_gfs_era5_2025",
+    "columns": [
+      "date",
+      "forecast_24h",
+      "forecast_72h",
+      "forecast_168h",
+      "reference"
+    ],
+    "unit": "integer tenths of Celsius, nearest tenth with ties away from zero",
+    "valid_time": "09:00 UTC (14:30 IST)",
+    "origin": "Open-Meteo archived GFS forecasts and ERA5 reanalysis",
+    "credit": "Weather data by https://open-meteo.com/ via NOAA NCEP and Copernicus C3S / ECMWF",
+    "licence": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Selected 09:00 UTC, joined on calendar dates, converted to tenths and calculated errors.",
+    "snapshot_sha256": "74681a4a92b9d245a0fb7bc4c693af0a9a7efe52969b0c8b8eed19d7b994a219",
+    "requested_point": {
+      "latitude": "21.17",
+      "longitude": "72.83"
+    },
+    "requests": [
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-01-01&end_date=2025-01-31&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:42:39+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-01-01&end_date=2025-01-31&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:42:39+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-02-01&end_date=2025-02-28&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:44:27+00:00",
+        "status": 200,
+        "hours": 672,
+        "missing_hours": 0,
+        "targets": 28,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-02-01&end_date=2025-02-28&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:44:28+00:00",
+        "status": 200,
+        "hours": 672,
+        "missing_hours": 0,
+        "targets": 28,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-03-01&end_date=2025-03-31&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:44:29+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-03-01&end_date=2025-03-31&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:44:29+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-04-01&end_date=2025-04-30&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:44:30+00:00",
+        "status": 200,
+        "hours": 720,
+        "missing_hours": 0,
+        "targets": 30,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-04-01&end_date=2025-04-30&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:44:30+00:00",
+        "status": 200,
+        "hours": 720,
+        "missing_hours": 0,
+        "targets": 30,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-05-01&end_date=2025-05-31&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:44:31+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-05-01&end_date=2025-05-31&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:44:31+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-06-01&end_date=2025-06-30&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:44:32+00:00",
+        "status": 200,
+        "hours": 720,
+        "missing_hours": 0,
+        "targets": 30,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-06-01&end_date=2025-06-30&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:44:32+00:00",
+        "status": 200,
+        "hours": 720,
+        "missing_hours": 0,
+        "targets": 30,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-07-01&end_date=2025-07-31&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:44:32+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-07-01&end_date=2025-07-31&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:44:33+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-08-01&end_date=2025-08-31&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:44:33+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-08-01&end_date=2025-08-31&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:44:34+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-09-01&end_date=2025-09-30&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:44:34+00:00",
+        "status": 200,
+        "hours": 720,
+        "missing_hours": 0,
+        "targets": 30,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-09-01&end_date=2025-09-30&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:44:35+00:00",
+        "status": 200,
+        "hours": 720,
+        "missing_hours": 0,
+        "targets": 30,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-10-01&end_date=2025-10-31&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:44:35+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-10-01&end_date=2025-10-31&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:44:35+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-11-01&end_date=2025-11-30&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:44:36+00:00",
+        "status": 200,
+        "hours": 720,
+        "missing_hours": 0,
+        "targets": 30,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-11-01&end_date=2025-11-30&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:44:36+00:00",
+        "status": 200,
+        "hours": 720,
+        "missing_hours": 0,
+        "targets": 30,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "gfs_global",
+        "returned_model": null,
+        "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=21.17&longitude=72.83&start_date=2025-12-01&end_date=2025-12-31&timezone=GMT&temperature_unit=celsius&models=gfs_global&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,temperature_2m_previous_day7",
+        "retrieved": "2026-12-28T11:44:37+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.145462,
+          "longitude": 72.77344,
+          "elevation": 17.0
+        }
+      },
+      {
+        "requested_model": "era5",
+        "returned_model": null,
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=21.17&longitude=72.83&start_date=2025-12-01&end_date=2025-12-31&timezone=GMT&temperature_unit=celsius&models=era5&hourly=temperature_2m",
+        "retrieved": "2026-12-28T11:44:37+00:00",
+        "status": 200,
+        "hours": 744,
+        "missing_hours": 0,
+        "targets": 31,
+        "grid": {
+          "latitude": 21.25,
+          "longitude": 72.75,
+          "elevation": 17.0
+        }
+      }
+    ]
+  },
+  "manufacturing": {
+    "origin": "synthetic",
+    "cohort": "Units made and inspected at the same fictional plant on the same local date. Rejections are a subset of those inspections.",
+    "columns": [
+      "date",
+      "units_produced",
+      "units_inspected",
+      "units_rejected",
+      "downtime_minutes"
+    ],
+    "provenance": "data/provenance/factory_2025.json",
+    "provenance_sha256": "f9e7cd4772b09704beb5cb648836c11776d09e29ea67aabd721f353578690b22"
+  },
+  "sha256": {
+    "tables/surat_gfs_era5_2025.csv": "79a596bcbfee9b7fa9c55da9b430f3f472b64ec397542d43ca64f812cd3e2527",
+    "tables/surat_gfs_era5_2025.parquet": "80c743be0334d0fa784abc91ea37637f66b1c2c531820be5c2e4db1c081eaeb9",
+    "reports/weather_metrics.csv": "423dd67358142c13449063d986614e2b30561fb93f280ef8488279431d03c1f0",
+    "tables/synthetic_factory_a_2025.csv": "62c5bcd0c8b24f498d79a1920100e31399f3bff058c5e62772fac7ae6ba56ab5",
+    "tables/synthetic_factory_a_2025.parquet": "a38df0c9c0918a61fb6ef72bc5f0fb428c6ce20cdf3279a5314617d3c02de322",
+    "tables/synthetic_factory_b_2025.csv": "55c122249ba80b1853b5879a14858d6dc0e0c08fe76df33d7cd65c22aa0fe0d3",
+    "tables/synthetic_factory_b_2025.parquet": "4312c84b7adfd16f6a93da49249382b28457527e8b44170c04ef6fa7d76cf481",
+    "reports/factory_metrics.csv": "fa7cf1582eeb16f0aa548486217558aff89a11b92298280f4031ac2b67bfaf9a",
+    "reports/erasure.json": "a77678f5d6723cedbb7f4f4ec32680addc326c3acba66f15e3e7298389e93416",
+    "reports/coverage.json": "648669ae9a8e2bb5ff133e5d8c8008c4df8ef61945b0233db88b1c95aa14a117"
+  }
+}
