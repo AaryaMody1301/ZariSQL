@@ -1,4 +1,12 @@
-# ZariSQL feasibility status
+# ZariSQL status
+
+**Phase 00 · PASS.** The owner approved GO for the core. The
+[Phase 00 results](#phase-00-core-and-baseline) include a measured
+baseline, the [engine contract](CORE.md), the [v1 plan](#v1-plan)
+and [acceptance criteria](#frozen-v1-acceptance-table). All 249 tests
+passed offline. Live weather coverage remains pending.
+
+## Historical pilot checkpoints
 
 **Day 5 passed. GO for core feasibility, subject to owner review.**
 The [decision and demonstration](FEASIBILITY.md) and [saved run](day-05.json)
@@ -530,3 +538,171 @@ small calendars and readable panels. Missing controls can still prevent a
 conclusion. The only next step is owner review of the recommendation.
 If accepted, the owner can select `Phase_00_Core_and_Baseline.txt` separately.
 Day 5 ends the feasibility experiment.
+
+## Phase 00 core and baseline
+
+The owner approved GO after the five pilot checkpoints. This selects the
+core build. All five historical sections above describe the evidence and
+decisions at the time. [PR #5](https://github.com/AaryaMody1301/ZariSQL/pull/5)
+on `main` supplied the clean base `9a7423e106fe1a76761f6e07be016a2469015a05`.
+The measured code on `codex/phase-00-core-and-baseline` is
+`7290c3f3b22daa66f8c32816eba5f9a4168b665a`. The remaining diff covers
+documentation and saved measurements. Use `git diff --stat 9a7423e 7290c3f`
+for the implementation and `git diff --stat 9a7423e HEAD` at the Phase 00 tip
+for the full change.
+
+### Decision log
+
+| Evidence reviewed | Decision |
+| --- | --- |
+| [Day 1](#day-1--measured-synthetic-files) covered both profiles, leap dates, zero, padding and per-field nulls. The [separate data check](#separate-open-meteo-availability-check) found all four series at 365 target instants but retained no values. | Keep integer storage and independent valid counts. Weather acquisition and actual paired coverage remain a separate milestone. |
+| [Day 2](#measured-artwork) produced three panels and three views. Codex inspected both palettes and the detail. | Keep the pixel layout and examples. Approval to build the engine does not record a human art review. |
+| [Day 3](day-03.json) decoded unfamiliar calendars in isolation. | Preserve the reader and its process boundary. Hand the solver only checked, masked evidence. |
+| [Day 4](day-04.json) demonstrated recoverable months and two identical basic images with different completions. | Reuse singleton deductions and exact W1 arithmetic. Require explicit W1 evidence. Check disagreements before publishing a repair. |
+| [Day 5](day-05.json) proved some aggregates even when constituent days were unknown. CSV and Parquet were smaller on the pilot. | Keep query proofs in SQL and domain constraints in adapters. No storage advantage or universal recovery claim follows. |
+
+[The core contract](CORE.md) documents a bounded field, integer scale,
+structural padding, three-valued source-null flags, surviving sums and
+counts, weighted moments, evidence traces and rollback. The engine is a
+dependency-free wheel. The [table and reader adapters](../zarisql/repair.py)
+supply identical field grids to it. The [W1 trial](../tools/reinforced.py)
+still checks proposed completions independently. No raw rows, answer
+vectors, seed, image library, forecast client, database or UI is packaged.
+
+### Frozen v1 acceptance table
+
+These are release criteria. Pilot observations and Phase 00 checks are
+listed separately from work still required.
+
+| Area | Evidence required for v1 | Position after Phase 00 |
+| --- | --- | --- |
+| Surat weather | A complete 2025 calendar at 09:00 UTC with traceable GFS 24/72/168-hour forecasts and ERA5 reference, signed tenths, explicit gaps, per-horizon and common paired counts, checked errors and denominators. Label reanalysis and synthetic examples clearly. | Synthetic calendars pass. Actual source permissions, acquisition, overlap, missing reasons and forecast metrics remain pending. |
+| Synthetic manufacturing | Enforce produced ≥ inspected ≥ rejected for known counts and the downtime limit. Demonstrate equal aggregate rates with different daily outcomes, matched inspections, source nulls and zero denominators. | Pilot calendars and the paired July rate pass. Expanded plant examples and normalized exports remain pending. |
+| Independent decoding | Decode unknown, renamed and metadata-stripped images solely from visible pixels. Match all checked fields and surviving controls, reject corrupt evidence and verify shared vectors independently in the browser. | Isolated Python reader and two input paths pass. Browser work remains pending. |
+| Recovery | Preserve the 31-versus-4 example, leap and ordinary years, every single-date and full-month loss, missing controls, damaged cells, conflicting totals, W1 and ambiguity witnesses. Require zero silent wrong repairs or false certainty on tested cases. | Pilot regressions pass. Broader damage and cross-runtime tests remain pending. |
+| SQL evidence | Give each supported result a scope, unit, status, coverage, method, assumptions, support and relevant numerator and denominator. Demonstrate VERIFIED, RECOVERED, BOUNDED, UNKNOWN, INVALID and UNSUPPORTED. Reject lost overlap, distinguish null and zero and verify against independent examples. | All 15 pilot answers retained. Expanded templates, independent SQL checks and interactive evidence remain pending. |
+| Fair comparison | Match keys, sort, precision, units and null masks across CSV, Parquet, basic and reinforced PNG. Check equivalent answers before measuring payload, serialized bytes, control overhead, write/read, SQL import, query and total times. Report warm-up, repeats, median, p95, environment and omissions. | Pilot measured four small calendars. The complete matched matrix remains pending. |
+| Multi-panel scale | Use 1, 10 and 100 synthetic sites for 365, 3,650 and 36,500 site-days in 2025. Count actual panel decodes independently, repeat at least one scale for both profiles, check identity, duplicates, omissions and cross-panel SQL against CSV and Parquet. Report actual and skipped cases. | No multi-panel scale result yet. A logical row count cannot establish a panel decode. |
+| Offline use | Exercise both domains, replacement and reset, keyboard and reduced motion, corrupt input, offline reload and browser smoke checks without hidden answers or external calls. | The standalone engine runs offline. Exhibition, browser and release review remain pending. |
+
+### v1 plan
+
+| Phase | Deliverable |
+| --- | --- |
+| 00 | This baseline, pure engine, two adapters and release regressions |
+| 01 | Separate weather acquisition and coverage, synthetic manufacturing cases and normalized exports |
+| 02 | Final visible format, profile descriptors and versioned controls |
+| 03 | Independent browser decoding on unseen images |
+| 04 | Recovery experiments, ambiguity and weighted-control parity |
+| 05 | Evidence-aware SQL for both domains |
+| 06 | Two accessible offline demonstrations |
+| 07 | Ten-panel collection, verified combined results and CSV weaving |
+| 08 | Fair comparisons, measured scale, quality checks and documented shortfalls |
+| 09 | Evidence-based SHIP or HOLD review, with publication separate |
+
+### Measurements and checks
+
+| Measure | [Pilot 9a7423e](phase-00-baseline.json) | [Phase 00 7290c3f](phase-00-run.json) |
+| --- | ---: | ---: |
+| Tracked Python files in `zarisql`, `tools` and `tests` | 41 | 51 |
+| Physical lines including blanks and comments | 5,129 | 5,959 |
+| Python source bytes | 187,422 | 216,420 |
+| Fixture build median over three runs | 3,186.608 ms | 3,370.794 ms |
+| Tests passed / failed / skipped | 208 / 0 / 0 | 249 / 0 / 0 |
+| Statements covered in `zarisql` | 1,039 / 1,152 (90.19%) | 1,209 / 1,314 (92.01%) |
+| Branches covered in `zarisql` | 415 / 474 (87.55%) | 490 / 546 (89.74%) |
+
+[The measurement runner](../tools/baseline.py) exports each Git revision
+into a fresh directory. The pilot had no wheel build. Each timed run
+therefore generates and validates all five CSV files and weaves the six
+top-level PNGs. Wall time includes process startup and writes. Byte checks
+run after the timer. The fixture builds matched their committed files in
+all six runs. Both inventories contain the same weather and manufacturing
+profiles for 2024 and 2025, 1,462 dates, 16 source nulls and 704 control
+pairs. Timings are local observations. Coverage counts only the parent
+pytest process, excluding child execution such as the isolated reader.
+
+All 208 original tests remain unchanged. The 41 new cases include
+[adapter comparisons](../tests/test_adapter_parity.py) on new 2025 weather
+and 2024 factory panels and the saved W1 panel. Both paths agreed on the
+fields, scales, states, values and traces. [Numeric checks](../tests/test_core.py)
+exercise 1,024 small signed W1 inputs across both axes and every mask.
+[Five JSON cases](../tests/vectors/inputs.json) matched their separately
+stored expectations in forward and reverse order.
+
+The [smoke examples](../tools/smoke.py) recovered 375 cents and
+`(51, 50, 3, None)`. Two builds using the pilot commit timestamp produced
+the same wheel bytes. The installed wheel recovered −4 in an environment
+whose only distribution was `zarisql-core`. Fresh `-I -S` probes checked
+the wheel and examples without site packages or project assets.
+
+### Reproduce Phase 00
+
+Use the [locked setup](../README.md#reproducible-setup) on Linux x86-64
+with Python 3.12.14 and `libseccomp.so.2`. The traced runs also used
+`strace`. The reports record the library versions. Run from the Phase 00
+checkout with a writable scratch directory outside it. The two measurement
+commands resolve to the full commits recorded above.
+
+```sh
+export TMPDIR=/workspace/scratch/phase00
+export PYTHONHASHSEED=0 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+python -B -m tools.baseline 9a7423e106fe1a76761f6e07be016a2469015a05 > "$TMPDIR/baseline.json"
+python -B -m tools.baseline 7290c3f3b22daa66f8c32816eba5f9a4168b665a > "$TMPDIR/phase-00-run.json"
+python -B -S -m tools.smoke
+python -m ruff check --no-cache .
+python -m ruff format --no-cache --check .
+git diff --check 9a7423e
+export SOURCE_DATE_EPOCH=$(git show -s --format=%ct 9a7423e)
+for run in dist1 dist2; do
+  python -m pip wheel --no-index --no-deps --no-build-isolation --no-cache-dir -w "$TMPDIR/$run" .
+done
+cmp "$TMPDIR"/dist1/*.whl "$TMPDIR"/dist2/*.whl
+mkdir -p "$TMPDIR/final"
+git archive 7290c3f | tar -xf - -C "$TMPDIR/final"
+cd "$TMPDIR/final"
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/final-tests.trace" python -B -m pytest -q -p no:cacheprovider -W error
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/final-replay.trace" python -B -m tools.day05 > "$TMPDIR/final-replay.json"
+test "$(grep -vh sendfile "$TMPDIR"/final-*.trace | wc -l)" = 0
+python - "$TMPDIR/final-replay.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+def normalized(path):
+    report = json.loads(Path(path).read_text(encoding="utf-8"))
+    for calendar in report["measurements"]:
+        for item in calendar["formats"]:
+            del item["encode_ms"], item["decode_ms"]
+    return json.dumps(report, sort_keys=True)
+
+assert normalized("docs/day-05.json") == normalized(sys.argv[1])
+PY
+```
+
+### Outcome and next step
+
+**PASS.** The clean archive and coverage runs each passed 249 tests
+with zero failures, errors or skips. Ruff lint, formatting and whitespace
+checks passed. The final traces contained only local file copies, 4,952
+for pytest and 8,405 for the replay. There were no socket calls, live
+weather requests or paid services.
+
+The [pilot replay](day-05.json) matched every field except elapsed
+times. All 15 SQL answers held. Twelve blind calendars yielded 17,544
+fields and 2,064 control pairs with zero mismatches. Both one-field edits
+and all eight damaged images matched expectations. Each numeric trial
+series recovered 5,848 fields with no silent errors. The four July panels
+recovered all 496 lost fields. The four-hole basic witnesses still had
+identical pixels and 16 unresolved fields, while W1 recovered both copies.
+
+During development, two lint findings were fixed. An initial comparison
+looked for timings on the calendar instead of each format. The corrected
+comparison above passed. An early wheel test invoked pip, which probed
+IPv6 loopback. Calling the locked build backend directly removed that
+probe. The full traced rerun passed. Windows wheel hashes and dependencies
+were checked on Linux. Native Windows execution remains unverified.
+
+The next safe step is `Phase_01_Weather_and_Manufacturing.txt`.
+Actual weather coverage and paired observations remain unverified.
+No later phase, deployment or release was started.

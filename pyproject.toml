@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools==84.2.1", "wheel==0.48.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zarisql-core"
+version = "0.1.0"
+description = "Recover bounded integer grids from surviving sums and valid counts"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.setuptools]
+packages = ["zarisql.core"]
+include-package-data = false

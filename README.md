@@ -2,9 +2,11 @@
 
 ZariSQL explores which SQL results can still be proven when parts of a dataset are missing.
 
-**Day 5 of 5 · PASS.** The [feasibility report](docs/FEASIBILITY.md)
-recommends **GO for owner review of the core**. All results below use
-synthetic data.
+**Phase 00 · Core and baseline.** The owner approved the
+[pilot decision](docs/FEASIBILITY.md). The [recovery engine](docs/CORE.md)
+runs on plain integer grids without SQL, networking or image libraries.
+See the [v1 acceptance table and measured checks](docs/STATUS.md).
+All examples here use synthetic data.
 
 Each flower represents one day in a 12 × 31 calendar. Its four petals
 hold four measurements. The gold borders record sums and counts by month
@@ -34,12 +36,63 @@ January 9. January has 31 dates, 30 known production values and a sum of
 
 ## Run offline
 
-Use Python 3.12 or newer from the repository root. The isolated pilot
-runs on Linux with `libseccomp.so.2`. Install the dependencies once.
+For a quick check from the checkout with Python 3.12 or newer, run
+`python -B -S -m tools.smoke`. The [two examples](tools/smoke.py)
+recover 375 cents and the synthetic factory row `(51, 50, 3, None)`.
+The final field is a recovered source null.
+
+### Reproducible setup
+
+The [development lock](requirements/dev.lock) includes the build
+tools, test dependencies, DuckDB and PyArrow. It pins hashes for
+CPython 3.12 on Linux x86-64 (glibc 2.28+) and Windows AMD64.
+Download the wheels once on the target platform. The install, tests
+and wheel build below work from that local cache. For a wheel build
+alone, use [the smaller build lock](requirements/build.lock) in place
+of `requirements-dev.txt`. The installed core has no dependencies.
+
+On Linux, run from the repository root with `libseccomp.so.2` available
+for the isolated pilot tests.
 
 ```sh
-python -m pip install -r requirements-dev.txt duckdb==2.0.1 pyarrow==27.0.0
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip download --require-hashes -r requirements-dev.txt -d .venv/wheels
+python -m pip install --no-index --find-links=.venv/wheels --require-hashes -r requirements-dev.txt
+python -m pip check
+export PYTHONHASHSEED=0 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+python -B -S -m tools.smoke
+python -m ruff check --no-cache .
+python -m ruff format --no-cache --check .
+python -B -m pytest -q -p no:cacheprovider -W error
+python -m pip wheel --no-index --no-deps --no-build-isolation -w dist .
 ```
+
+On Windows, use PowerShell. Native Windows skips the Linux seccomp
+checks. Use Linux or WSL2 for the full isolated pilot replay.
+
+```powershell
+py -3.12 -m venv .venv
+$python = ".\.venv\Scripts\python.exe"
+& $python -m pip download --require-hashes -r requirements-dev.txt -d .venv/wheels
+& $python -m pip install --no-index --find-links=.venv/wheels --require-hashes -r requirements-dev.txt
+& $python -m pip check
+$env:PYTHONHASHSEED = "0"
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD = "1"
+$env:PIP_DISABLE_PIP_VERSION_CHECK = "1"
+& $python -B -S -m tools.smoke
+& $python -m ruff check --no-cache .
+& $python -m ruff format --no-cache --check .
+& $python -B -m pytest -q -rs -p no:cacheprovider -W error
+& $python -m pip wheel --no-index --no-deps --no-build-isolation -w dist .
+```
+
+Install the built wheel in the desired Python environment with
+`python -m pip install --no-index --find-links=dist zarisql-core==0.1.0`.
+The [library example](docs/CORE.md#library-example) also works outside
+the repository.
+
+### Pilot replay on Linux
 
 For the short demo run `python -B -m tools.day05 --demo`. To repeat the
 **entire experiment** and print the evidence as JSON, run
@@ -88,7 +141,7 @@ python -B -m tools.day04 --out /tmp/zarisql-day04
 This command emits a JSON report and saves damaged PNG examples under the
 chosen directory. The [saved run](docs/day-04.json) includes all single-date
 and monthly grid trials, July panel results, missing and contradictory
-controls, and a separate weighted comparison. The [numeric solver](zarisql/recovery.py)
+controls, and a separate weighted comparison. The [numeric solver](zarisql/core/solver.py)
 needs only Python. Use the [examples](docs/RECOVERY.md#inspect-a-repair)
 to inspect its decisions.
 

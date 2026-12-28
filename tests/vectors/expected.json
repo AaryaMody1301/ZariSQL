@@ -1,0 +1,31 @@
+{
+  "format": "zarisql-results-v1",
+  "columns": ["row", "column", "state", "value", "source_null", "step", "controls", "trace", "reason"],
+  "cases": {
+    "chain": [
+      [1, 1, "recovered", 0, false, 1, [["column", 1]], [["column", 1, 0, 1]], ""],
+      [1, 2, "recovered", 4, false, 2, [["column", 1], ["row", 1]], [["row", 1, 4, 1]], ""],
+      [2, 1, "direct", -1, false, 0, [], [], ""],
+      [2, 2, "recovered", null, true, 3, [["column", 1], ["column", 2], ["row", 1]], [["column", 2, 0, 0]], ""]
+    ],
+    "weighted": [
+      [0, 1, "direct", -3, false, 0, [], [], ""],
+      [0, 2, "recovered", null, true, 1, [["row", 0]], [["row", 0, 0, 1, 0, 4]], ""],
+      [0, 3, "direct", null, true, 0, [], [], ""],
+      [0, 4, "recovered", 0, false, 1, [["row", 0]], [["row", 0, 0, 1, 0, 4]], ""]
+    ],
+    "rectangle": [
+      [6, 10, "unresolved", "erased", null, 0, [["row", 6], ["column", 10]], [["row", 6, 640, 2], ["column", 10, 640, 2]], "no singleton control"],
+      [6, 11, "unresolved", "erased", null, 0, [["row", 6], ["column", 11]], [["row", 6, 640, 2], ["column", 11, 640, 2]], "no singleton control"],
+      [7, 10, "unresolved", "erased", null, 0, [["row", 7], ["column", 10]], [["row", 7, 640, 2], ["column", 10, 640, 2]], "no singleton control"],
+      [7, 11, "unresolved", "erased", null, 0, [["row", 7], ["column", 11]], [["row", 7, 640, 2], ["column", 11, 640, 2]], "no singleton control"]
+    ],
+    "disagreement": [
+      [1, 2, "inconsistent", "erased", null, 0, [["column", 2], ["row", 1]], [["column", 2, 0, 0], ["row", 1, 0, 1]], "row and column deductions disagree"]
+    ],
+    "damaged": [
+      [1, 2, "unresolved", "damaged", null, 0, [["column", 2]], [["column", 2, 4, 1]], "damaged evidence"],
+      [2, 1, "unresolved", "erased", null, 0, [], [], "no singleton control"]
+    ]
+  }
+}

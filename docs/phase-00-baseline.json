@@ -1,0 +1,115 @@
+{
+  "commit": "9a7423e106fe1a76761f6e07be016a2469015a05",
+  "host": [
+    "Linux",
+    "x86_64",
+    "3.12.14"
+  ],
+  "packages": {
+    "Pillow": "13.0.0",
+    "pytest": "9.2.0",
+    "coverage": "7.18.1",
+    "DuckDB": "2.0.1",
+    "pyarrow": "27.0.0"
+  },
+  "python_source": {
+    "zarisql": {
+      "files": 15,
+      "lines": 1940,
+      "bytes": 71822
+    },
+    "tools": {
+      "files": 9,
+      "lines": 1316,
+      "bytes": 46942
+    },
+    "tests": {
+      "files": 17,
+      "lines": 1873,
+      "bytes": 68658
+    }
+  },
+  "fixtures": {
+    "synthetic_controls.csv": {
+      "columns": [
+        "profile",
+        "year",
+        "field",
+        "axis",
+        "index",
+        "sum",
+        "non_null_count"
+      ],
+      "rows": 704,
+      "empty_fields": 0,
+      "bytes": 36888
+    },
+    "synthetic_manufacturing_2024.csv": {
+      "columns": [
+        "date",
+        "units_produced",
+        "units_inspected",
+        "units_rejected",
+        "downtime_minutes"
+      ],
+      "rows": 366,
+      "empty_fields": 4,
+      "bytes": 9478
+    },
+    "synthetic_manufacturing_2025.csv": {
+      "columns": [
+        "date",
+        "units_produced",
+        "units_inspected",
+        "units_rejected",
+        "downtime_minutes"
+      ],
+      "rows": 365,
+      "empty_fields": 4,
+      "bytes": 9450
+    },
+    "synthetic_surat_weather_2024.csv": {
+      "columns": [
+        "date",
+        "forecast_24h_tenths_c",
+        "forecast_72h_tenths_c",
+        "forecast_168h_tenths_c",
+        "era5_tenths_c"
+      ],
+      "rows": 366,
+      "empty_fields": 4,
+      "bytes": 9956
+    },
+    "synthetic_surat_weather_2025.csv": {
+      "columns": [
+        "date",
+        "forecast_24h_tenths_c",
+        "forecast_72h_tenths_c",
+        "forecast_168h_tenths_c",
+        "era5_tenths_c"
+      ],
+      "rows": 365,
+      "empty_fields": 4,
+      "bytes": 9929
+    }
+  },
+  "build_ms": [
+    3418.346,
+    2909.981,
+    3186.608
+  ],
+  "median_build_ms": 3186.608,
+  "pytest": {
+    "tests": 208,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "passed": 208
+  },
+  "coverage_zarisql_parent_only": {
+    "covered_lines": 1039,
+    "num_statements": 1152,
+    "covered_branches": 415,
+    "num_branches": 474
+  }
+}
