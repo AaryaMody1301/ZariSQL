@@ -1,10 +1,10 @@
 # ZariSQL feasibility status
 
-**Day 4 passed.** All 496 erased July fields matched their withheld
-values or source nulls. Two different four-hole completions had identical
-surviving pixels. See the [results](#day-4-recovery), [proof](RECOVERY.md)
-and [machine-readable evidence](day-04.json).
-The next prompt is `Day_05_SQL_and_Decision.txt`.
+**Day 5 passed. GO for core feasibility, subject to owner review.**
+The [decision and demonstration](FEASIBILITY.md) and [saved run](day-05.json)
+show why the monthly factory rate and four-hole forecast mean survive
+while individual observations can remain unknown. All measurements use
+synthetic records. See the [Day 5 checks](#day-5-sql-and-decision).
 
 | Day | Question | Status |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ The next prompt is `Day_05_SQL_and_Decision.txt`.
 | 2 · Artwork | Can a visible textile carry the fields and controls? | Passed spot checks |
 | 3 · Independent decoding | Can a separate reader extract previously unseen values? | Passed blind round trips |
 | 4 · Recovery | Which missing values are determined and which remain ambiguous? | Passed tested erasures and ambiguity proof |
-| 5 · SQL and decision | Which query results are provable? Should work proceed, change or stop? | Pending |
+| 5 · SQL and decision | Which query results are provable? Should work proceed, change or stop? | Passed · GO for the core |
 
 ## Day 1 · Measured synthetic files
 
@@ -412,5 +412,121 @@ strace -f -qq -yy -e trace=network -e signal=none -o /tmp/zarisql-day04.trace py
 
 No Day 4 blockers remain. The results require a readable file, known
 erasure addresses and enough intact, reliable border evidence. Untested
-damage patterns and missing controls can leave results unresolved. No
-SQL decision has been made. The next prompt is `Day_05_SQL_and_Decision.txt`.
+damage patterns and missing controls can leave results unresolved. The SQL
+decision was left for Day 5.
+
+## Day 5 SQL and decision
+
+**PASS · GO for the core, for owner review.** The base of
+`codex/day-05-sql-and-decision` was
+`b7866aa78830db520a1891e931f41804e3601c45`, the merge of
+[Day 4](https://github.com/AaryaMody1301/ZariSQL/pull/4) on `main`.
+At the Day 5 tip use `git diff --stat b7866aa HEAD`. The source CSVs,
+artwork, format, decoder and Day 4 solver are unchanged.
+
+### Changes and results
+
+- [Queries](../zarisql/queries.py) load one report per in-memory SQL
+  database. [Rectangle arithmetic](../zarisql/rectangle.py) checks
+  numeric feasibility, bounds and witnesses. [The demo](../tools/day05.py)
+  reads new evidence before consulting any comparison records.
+- [FEASIBILITY.md](FEASIBILITY.md) explains the decision and [day-05.json](day-05.json)
+  records 15 answers, their support, the independent factory comparison,
+  the earlier trials and all 12 format measurements. The [README](../README.md)
+  gives the setup and short command.
+- For synthetic Surat, the direct and uniquely repaired forecasts were
+  30.2 and 32.4 °C. The four-hole mean was 32 °C. Testing every integer
+  in the domain gave 1,361 possibilities from −36 to 100 °C. The 34 °C
+  question stayed unknown. Contradictory deductions of 324 and 335
+  tenths returned `INVALID`.
+- Synthetic factory July gave 487 / 38,276 = 1.2723% both intact and
+  damaged. Two missing July pairs accounted for 41 rejections and 3,219
+  inspections. Their daily allocation remained unknown. All five
+  independent paired-count checks matched, including the shutdown and
+  each direction of source null.
+- [Measurements](../tools/measure.py) matched all 1,462 dates in each
+  format. CSV, PNG and Parquet used 38,813, 5,881,028 and 20,238 bytes
+  respectively. Restoring the ornament under the gold controls saved
+  84,700 PNG bytes across the four calendars. See the [timing table](FEASIBILITY.md#what-the-gold-borders-cost).
+
+### Reproduction
+
+The single command for the experiment after [setup](../README.md#run-offline)
+is `python -B -m tools.day05`. The untraced run supplied the saved timings.
+Linux x86-64 used Python 3.12.14, Pillow 13.0.0, DuckDB 2.0.1, SQLite
+3.53.1, PyArrow 27.0.0, pytest 9.2.0 and Ruff 0.17.8. The following checks
+ran from the repository root. `TMPDIR` was a writable scratch directory
+outside the checkout.
+
+```sh
+export TMPDIR=/workspace/scratch
+python -B -m zarisql validate
+python -B -m tools.day03 --seed 310742 > "$TMPDIR/day03.json"
+python -B -m tools.day04 --out "$TMPDIR/day04" > "$TMPDIR/day04.json"
+python -B -m tools.day05 --demo
+python -B -m tools.day05 > "$TMPDIR/day05-final.json"
+PYTHONNOUSERSITE=1 python -B -m tools.day05 > "$TMPDIR/day05-fallback.json"
+python -m ruff check --no-cache .
+python -m ruff format --no-cache --check .
+git diff --check
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/day05.trace" python -B -m tools.day05 > "$TMPDIR/day05-traced.json"
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/tests.trace" python -B -m pytest -q -p no:cacheprovider -W error
+```
+
+On this host the two optional packages were in the user site. Disabling
+it exercised SQLite and the missing-Parquet path. To exercise the numeric
+core alone without site packages, the image reader or any PNG, run
+
+```sh
+python -B -S - <<'PY'
+from tools.grids import grid_trials
+from zarisql.contract import FIELDS
+from sys import modules
+for name in FIELDS:
+    for year in (2024, 2025):
+        print(grid_trials(name, year))
+assert 'PIL' not in modules and 'zarisql.decode' not in modules
+PY
+```
+
+The plain grids recovered 5,848 of 5,848 fields in each series of
+month and single-date trials. All 186 baseline tests passed before the
+changes. The Day 3 rerun matched the saved output except timings. The
+Day 4 rerun matched the saved JSON and all eight PNGs byte for byte.
+The final experiment repeated 12 blind reads, two one-field edits and
+all 496 July repairs, with zero comparison errors.
+
+### Tests and decision
+
+- **208 passed, 0 failed, 0 skipped.** The new [SQL cases](../tests/test_queries.py),
+  [exhaustive small domains](../tests/test_rectangle.py) and [fresh PNG
+  tests](../tests/test_day05.py) add 22 tests. Both Ruff checks and the
+  whitespace check passed. The baseline run reported an unrelated AnyIO
+  plugin deprecation warning. The strict run disabled third-party pytest
+  plugin autoload and treated warnings as errors.
+- The network traces contained only local `sendfile` calls, 4,882 for the
+  tests and 8,405 for the experiment. No socket activity or live weather
+  retrieval occurred. Additional spending was ₹0. The traced replay matched
+  the saved evidence except timings. The SQLite replay matched every answer,
+  independent check, recovery result and shared file size. It flagged all
+  four unavailable Parquet cases. The primary run skipped none.
+- The first factory contradiction test exposed a false `VERIFIED` result
+  when the remaining totals required 42 rejects from only 20 inspections.
+  The query now checks joint feasibility of numeric margins, including
+  ordered factory counts. Two further tests exposed incorrect status labels.
+  An inferred null that changes eligibility now requires `RECOVERED`. Full
+  monthly controls can certify `VERIFIED` even when a daily repair was also
+  possible. All three regression tests passed after the corrections.
+
+**Decision flags.** Synthetic weather only. The historical availability
+check does not establish forecast performance. Parquet was measured.
+Codex visually inspected the [teal](../artwork/preview-lagoon.png) and
+[maroon](../artwork/preview-lac.png) previews and the [close-up](../artwork/motif.png).
+The flower grid and ornamental borders were distinct at presentation
+size. There is no recorded human approval.
+
+No pilot blocker remains. The result is limited to the tested templates,
+small calendars and readable panels. Missing controls can still prevent a
+conclusion. The only next step is owner review of the recommendation.
+If accepted, the owner can select `Phase_00_Core_and_Baseline.txt` separately.
+Day 5 ends the feasibility experiment.
