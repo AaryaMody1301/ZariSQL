@@ -11,6 +11,7 @@ from time import perf_counter_ns
 from zarisql.contract import FIELDS, WEATHER
 from zarisql.datasets import read_records
 from zarisql.decode import read_panel
+from zarisql.textile import cloth
 from zarisql.weave import render
 
 DATA = Path(__file__).resolve().parents[1] / "data"
@@ -35,12 +36,41 @@ def _parse_csv(columns, raw):
     ]
 
 
+def _palette(profile, year):
+    return "lagoon" if profile == WEATHER and year == 2025 else "lac"
+
+
 def _png(profile, year, records):
-    palette = "lagoon" if profile == WEATHER and year == 2025 else "lac"
     output = BytesIO()
-    with render(profile, year, records, palette) as panel:
+    with render(profile, year, records, _palette(profile, year)) as panel:
         panel.save(output, format="PNG", compress_level=6)
     return output.getvalue()
+
+
+def _border_cost(profile, year, records, full_bytes):
+    """Size-only comparison. Restore the ornament under all 43 control blocks."""
+    palette = _palette(profile, year)
+    output = BytesIO()
+    with (
+        render(profile, year, records, palette) as panel,
+        cloth(palette, set()) as plain,
+    ):
+        # Neither strip includes the checked header at their intersection.
+        for strip in ((4096, 192, 4224, 1728), (128, 1728, 4096, 1856)):
+            panel.paste(plain.crop(strip), strip)
+        panel.save(output, format="PNG", compress_level=6)
+    size = output.tell()
+    output.seek(0)
+    report = read_panel(output)
+    if (
+        report["rows"] != {d.isoformat(): list(row) for d, row in records}
+        or any(report["controls"].values())
+        or len(report["issues"]) != 43
+    ):
+        raise ValueError(
+            "comparison must omit exactly the controls and preserve every row"
+        )
+    return {"without_controls_bytes": size, "additional_png_bytes": full_bytes - size}
 
 
 def _parse_png(raw):
@@ -106,7 +136,7 @@ def _time_format(name, records, encode, decode, repeats):
     }
 
 
-def measurements(repeats=3, cases=None):
+def measurements(repeats=3, cases=None, *, measure_borders=False):
     if cases is None:
         cases = [(p, y) for p in FIELDS for y in (2024, 2025)]
     results = []
@@ -141,14 +171,16 @@ def measurements(repeats=3, cases=None):
             formats.append(
                 _time_format("parquet", records, *_parquet(columns, records), repeats)
             )
-        results.append(
-            {
-                "profile": profile,
-                "year": year,
-                "rows": len(records),
-                "repeats": repeats,
-                "parquet": parquet,
-                "formats": formats,
-            }
-        )
+        case = {
+            "profile": profile,
+            "year": year,
+            "rows": len(records),
+            "repeats": repeats,
+            "parquet": parquet,
+            "formats": formats,
+        }
+        if measure_borders:
+            full = next(f["bytes"] for f in formats if f["format"] == "png")
+            case["gold"] = _border_cost(profile, year, records, full)
+        results.append(case)
     return results
