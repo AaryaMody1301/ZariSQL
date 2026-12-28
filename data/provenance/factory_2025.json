@@ -1,0 +1,8 @@
+{
+  "origin": "synthetic",
+  "generator": "paired-plants-v1",
+  "seed": 714031,
+  "year": 2025,
+  "cohort": "Units made and inspected at the same fictional plant on the same local date. Rejections are a subset of those inspections.",
+  "plants": ["synthetic_factory_a", "synthetic_factory_b"]
+}

@@ -1,9 +1,8 @@
 """Reversible, in-memory format comparison on the four exact Day 1 calendars."""
 
-import csv
 from datetime import date
 from functools import partial
-from io import BytesIO, StringIO
+from io import BytesIO
 from pathlib import Path
 from statistics import median
 from time import perf_counter_ns
@@ -14,26 +13,9 @@ from zarisql.decode import read_panel
 from zarisql.textile import cloth
 from zarisql.weave import render
 
+from .tabular import csv_bytes, parquet_codec, parse_csv
+
 DATA = Path(__file__).resolve().parents[1] / "data"
-
-
-def _csv(columns, records):
-    output = StringIO()
-    writer = csv.writer(output, lineterminator="\n")
-    writer.writerow(columns)
-    for day, values in records:
-        writer.writerow((day, *values))
-    return output.getvalue().encode("utf-8")
-
-
-def _parse_csv(columns, raw):
-    reader = csv.reader(StringIO(raw.decode("utf-8")), strict=True)
-    if next(reader) != columns:
-        raise ValueError("CSV columns changed")
-    return [
-        (date.fromisoformat(day), tuple(int(v) if v else None for v in row))
-        for day, *row in reader
-    ]
 
 
 def _palette(profile, year):
@@ -82,38 +64,6 @@ def _parse_png(raw):
     ]
 
 
-def _parquet(columns, records):
-    import pyarrow as pa
-    import pyarrow.parquet as pq
-
-    def encode():
-        arrays = [pa.array([d for d, _ in records], type=pa.date32())]
-        for col in zip(*(row for _, row in records), strict=True):
-            arrays.append(pa.array(col, type=pa.int16()))
-        table = pa.Table.from_arrays(arrays, names=columns)
-        output = BytesIO()
-        pq.write_table(
-            table,
-            output,
-            compression="zstd",
-            compression_level=3,
-            use_dictionary=False,
-            row_group_size=len(records),
-        )
-        return output.getvalue()
-
-    def decode(raw):
-        table = pq.read_table(BytesIO(raw), use_threads=False)
-        if table.column_names != columns:
-            raise ValueError("Parquet columns changed")
-        return [
-            (day, tuple(row))
-            for day, *row in zip(*(c.to_pylist() for c in table.columns), strict=True)
-        ]
-
-    return encode, decode
-
-
 def _time_format(name, records, encode, decode, repeats):
     enc, dec = [], []
     mismatches = 0
@@ -144,14 +94,14 @@ def measurements(repeats=3, cases=None, *, measure_borders=False):
         path = DATA / f"synthetic_{profile}_{year}.csv"
         records = list(read_records(path, profile))
         columns = ["date", *FIELDS[profile]]
-        if _csv(columns, records) != path.read_bytes():
+        if csv_bytes(columns, records) != path.read_bytes():
             raise ValueError(f"{path} changed in CSV comparison")
         formats = [
             _time_format(
                 "csv",
                 records,
-                partial(_csv, columns, records),
-                partial(_parse_csv, columns),
+                partial(csv_bytes, columns, records),
+                partial(parse_csv, columns),
                 repeats,
             ),
             _time_format(
@@ -169,7 +119,9 @@ def measurements(repeats=3, cases=None, *, measure_borders=False):
         else:
             parquet = pyarrow.__version__
             formats.append(
-                _time_format("parquet", records, *_parquet(columns, records), repeats)
+                _time_format(
+                    "parquet", records, *parquet_codec(columns, records), repeats
+                )
             )
         case = {
             "profile": profile,
