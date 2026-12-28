@@ -1,0 +1,741 @@
+{
+  "synthetic": true,
+  "sql": "DuckDB 2.0.1",
+  "python": "3.12.14",
+  "pillow": "13.0.0",
+  "system": "Linux",
+  "architecture": "x86_64",
+  "answers": {
+    "direct": {
+      "template": "forecast_24h_tenths_c(2025-01-01)",
+      "status": "VERIFIED",
+      "result": "30.2",
+      "unit": "°C",
+      "coverage": {
+        "dates": 1,
+        "state": "direct",
+        "source_null": false
+      },
+      "denominator": 1,
+      "assumptions": [
+        "Checked flower or unique Day 4 deduction, integer tenths of °C."
+      ],
+      "evidence": [
+        "artwork/day04/surat-2025-july.png",
+        "evidence/2025-01-01"
+      ]
+    },
+    "null": {
+      "template": "forecast_24h_tenths_c(2025-01-09)",
+      "status": "VERIFIED",
+      "result": "source_null",
+      "unit": "°C",
+      "coverage": {
+        "dates": 1,
+        "state": "direct",
+        "source_null": true
+      },
+      "denominator": 0,
+      "assumptions": [
+        "Checked flower or unique Day 4 deduction, integer tenths of °C."
+      ],
+      "evidence": [
+        "artwork/day04/surat-2025-july.png",
+        "evidence/2025-01-09"
+      ]
+    },
+    "recovered": {
+      "template": "forecast_24h_tenths_c(2025-07-10)",
+      "status": "RECOVERED",
+      "result": "32.4",
+      "unit": "°C",
+      "coverage": {
+        "dates": 1,
+        "state": "recovered",
+        "source_null": false
+      },
+      "denominator": 1,
+      "assumptions": [
+        "Checked flower or unique Day 4 deduction, integer tenths of °C."
+      ],
+      "evidence": [
+        "artwork/day04/surat-2025-july.png",
+        "evidence/2025-07-10",
+        "controls/day/10"
+      ],
+      "residuals": {
+        "controls/day/10": {
+          "border": [
+            3749,
+            12
+          ],
+          "known": [
+            3425,
+            11
+          ],
+          "remaining": [
+            324,
+            1
+          ]
+        }
+      }
+    },
+    "mean": {
+      "template": "mean(forecast_24h_tenths_c, ['2025-06-10', '2025-06-11', '2025-07-10', '2025-07-11'])",
+      "status": "VERIFIED",
+      "result": "32.000",
+      "unit": "°C",
+      "coverage": {
+        "dates": 4,
+        "erased": 4,
+        "certified_numeric": 4
+      },
+      "denominator": 4,
+      "assumptions": [
+        "forecast_24h_tenths_c in integer tenths, inclusive domain [-1000, 1000].",
+        "Only these four holes in the affected groups. Both axes must certify numeric values."
+      ],
+      "evidence": [
+        "artwork/day04/four-a.png",
+        "controls/month/6",
+        "controls/month/7",
+        "controls/day/10",
+        "controls/day/11"
+      ],
+      "sum_tenths": 1280,
+      "residuals": {
+        "controls/month/6": {
+          "border": [
+            9824,
+            30
+          ],
+          "known": [
+            9184,
+            28
+          ],
+          "remaining": [
+            640,
+            2
+          ]
+        },
+        "controls/month/7": {
+          "border": [
+            9300,
+            31
+          ],
+          "known": [
+            8660,
+            29
+          ],
+          "remaining": [
+            640,
+            2
+          ]
+        },
+        "controls/day/10": {
+          "border": [
+            3760,
+            12
+          ],
+          "known": [
+            3120,
+            10
+          ],
+          "remaining": [
+            640,
+            2
+          ]
+        },
+        "controls/day/11": {
+          "border": [
+            3843,
+            12
+          ],
+          "known": [
+            3203,
+            10
+          ],
+          "remaining": [
+            640,
+            2
+          ]
+        }
+      }
+    },
+    "bounds": {
+      "template": "range(forecast_24h_tenths_c, 2025-06-10)",
+      "status": "BOUNDED",
+      "result": [
+        "-36.0",
+        "100.0"
+      ],
+      "unit": "°C",
+      "coverage": {
+        "dates": 4,
+        "erased": 4,
+        "certified_numeric": 4
+      },
+      "denominator": 1,
+      "assumptions": [
+        "forecast_24h_tenths_c in integer tenths, inclusive domain [-1000, 1000].",
+        "Only these four holes in the affected groups. Both axes must certify numeric values."
+      ],
+      "evidence": [
+        "artwork/day04/four-a.png",
+        "controls/month/6",
+        "controls/month/7",
+        "controls/day/10",
+        "controls/day/11"
+      ],
+      "tested": 2001,
+      "feasible": 1361
+    },
+    "threshold": {
+      "template": "any(forecast_24h_tenths_c >= 340, ['2025-06-10', '2025-06-11', '2025-07-10', '2025-07-11'])",
+      "status": "UNKNOWN",
+      "result": null,
+      "unit": "boolean",
+      "coverage": {
+        "dates": 4,
+        "erased": 4,
+        "certified_numeric": 4
+      },
+      "denominator": 4,
+      "assumptions": [
+        "forecast_24h_tenths_c in integer tenths, inclusive domain [-1000, 1000].",
+        "Only these four holes in the affected groups. Both axes must certify numeric values."
+      ],
+      "evidence": [
+        "artwork/day04/four-a.png",
+        "controls/month/6",
+        "controls/month/7",
+        "controls/day/10",
+        "controls/day/11"
+      ],
+      "dates": [
+        "2025-06-10",
+        "2025-06-11",
+        "2025-07-10",
+        "2025-07-11"
+      ],
+      "witnesses": [
+        {
+          "reached": true,
+          "values_tenths": [
+            300,
+            340,
+            340,
+            300
+          ],
+          "feasible": 1322
+        },
+        {
+          "reached": false,
+          "values_tenths": [
+            320,
+            320,
+            320,
+            320
+          ],
+          "feasible": 39
+        }
+      ],
+      "reason": "valid completions disagree"
+    },
+    "contradiction": {
+      "template": "forecast_24h_tenths_c(2025-07-10)",
+      "status": "INVALID",
+      "result": null,
+      "unit": "°C",
+      "coverage": {
+        "dates": 1,
+        "state": "inconsistent",
+        "source_null": null
+      },
+      "denominator": null,
+      "assumptions": [
+        "Checked flower or unique Day 4 deduction, integer tenths of °C."
+      ],
+      "evidence": [
+        "artwork/surat-2025.png minus July 10, day/10 from artwork/day04/four-a.png",
+        "evidence/2025-07-10",
+        "controls/day/10",
+        "controls/month/7"
+      ],
+      "conflicts": {
+        "controls/day/10, controls/month/7": "row and column deductions disagree"
+      },
+      "residuals": {
+        "controls/day/10": {
+          "border": [
+            3760,
+            12
+          ],
+          "known": [
+            3425,
+            11
+          ],
+          "remaining": [
+            335,
+            1
+          ]
+        },
+        "controls/month/7": {
+          "border": [
+            9316,
+            31
+          ],
+          "known": [
+            8992,
+            30
+          ],
+          "remaining": [
+            324,
+            1
+          ]
+        }
+      }
+    },
+    "masked_month": {
+      "template": "SUM(units_rejected) / SUM(units_inspected) over paired dates in 2025-07",
+      "status": "VERIFIED",
+      "result": "487/38276",
+      "unit": "ratio",
+      "coverage": {
+        "dates": 31,
+        "direct": 29,
+        "recovered": 0,
+        "source_null": 0,
+        "unresolved": 2,
+        "inconsistent": 0,
+        "eligible": 31
+      },
+      "denominator": 38276,
+      "assumptions": [
+        "Use only dates with both counts numeric. Include zeroes. Require a positive total inspected."
+      ],
+      "evidence": [
+        "artwork/factory-2025.png minus June 10–11 and July 10–11",
+        "evidence/2025-07",
+        "units_inspected",
+        "units_rejected",
+        "controls/month/7"
+      ],
+      "controls": {
+        "units_inspected": {
+          "border": [
+            38276,
+            31
+          ],
+          "known": [
+            35057,
+            29
+          ],
+          "remaining": [
+            3219,
+            2
+          ]
+        },
+        "units_rejected": {
+          "border": [
+            487,
+            31
+          ],
+          "known": [
+            446,
+            29
+          ],
+          "remaining": [
+            41,
+            2
+          ]
+        }
+      },
+      "numerator": 487,
+      "display": "1.2723%"
+    },
+    "masked_day": {
+      "template": "SUM(units_rejected) / SUM(units_inspected) over paired dates in 2025-07-10",
+      "status": "UNKNOWN",
+      "result": null,
+      "unit": "ratio",
+      "coverage": {
+        "dates": 1,
+        "direct": 0,
+        "recovered": 0,
+        "source_null": 0,
+        "unresolved": 1,
+        "inconsistent": 0
+      },
+      "denominator": null,
+      "assumptions": [
+        "Use only dates with both counts numeric. Include zeroes. Require a positive total inspected."
+      ],
+      "evidence": [
+        "artwork/factory-2025.png minus June 10–11 and July 10–11",
+        "evidence/2025-07-10",
+        "units_inspected",
+        "units_rejected"
+      ],
+      "reason": "no unique count pair for this date"
+    },
+    "shift": {
+      "template": "reject_rate(2025-07-10, shift=night)",
+      "status": "UNSUPPORTED",
+      "result": null,
+      "unit": "ratio",
+      "coverage": {
+        "shifts": 0
+      },
+      "denominator": null,
+      "assumptions": [
+        "Only daily summaries are encoded."
+      ],
+      "evidence": [
+        "artwork/factory-2025.png minus June 10–11 and July 10–11",
+        "header/fields"
+      ],
+      "reason": "only daily summaries are encoded"
+    },
+    "lost_controls": {
+      "template": "SUM(units_rejected) / SUM(units_inspected) over paired dates in 2025-07",
+      "status": "UNKNOWN",
+      "result": null,
+      "unit": "ratio",
+      "coverage": {
+        "dates": 31,
+        "direct": 29,
+        "recovered": 0,
+        "source_null": 0,
+        "unresolved": 2,
+        "inconsistent": 0
+      },
+      "denominator": null,
+      "assumptions": [
+        "Use only dates with both counts numeric. Include zeroes. Require a positive total inspected."
+      ],
+      "evidence": [
+        "artwork/factory-2025.png minus June 10–11 and July 10–11, lost month/7 and day/10",
+        "evidence/2025-07",
+        "units_inspected",
+        "units_rejected"
+      ],
+      "reason": "no proof that both controls cover the same full month"
+    },
+    "intact_month": {
+      "template": "SUM(units_rejected) / SUM(units_inspected) over paired dates in 2025-07",
+      "status": "VERIFIED",
+      "result": "487/38276",
+      "unit": "ratio",
+      "coverage": {
+        "dates": 31,
+        "direct": 31,
+        "recovered": 0,
+        "source_null": 0,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "eligible": 31
+      },
+      "denominator": 38276,
+      "assumptions": [
+        "Use only dates with both counts numeric. Include zeroes. Require a positive total inspected."
+      ],
+      "evidence": [
+        "artwork/factory-2025.png",
+        "evidence/2025-07",
+        "units_inspected",
+        "units_rejected"
+      ],
+      "numerator": 487,
+      "display": "1.2723%"
+    },
+    "zero": {
+      "template": "SUM(units_rejected) / SUM(units_inspected) over paired dates in 2025-01-05",
+      "status": "UNKNOWN",
+      "result": null,
+      "unit": "ratio",
+      "coverage": {
+        "dates": 1,
+        "direct": 1,
+        "recovered": 0,
+        "source_null": 0,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "eligible": 1
+      },
+      "denominator": 0,
+      "assumptions": [
+        "Use only dates with both counts numeric. Include zeroes. Require a positive total inspected."
+      ],
+      "evidence": [
+        "artwork/factory-2025.png",
+        "evidence/2025-01-05",
+        "units_inspected",
+        "units_rejected"
+      ],
+      "numerator": 0,
+      "reason": "zero inspections, rate undefined"
+    },
+    "null_inspected": {
+      "template": "SUM(units_rejected) / SUM(units_inspected) over paired dates in 2025-03",
+      "status": "VERIFIED",
+      "result": "24/1883",
+      "unit": "ratio",
+      "coverage": {
+        "dates": 31,
+        "direct": 30,
+        "recovered": 0,
+        "source_null": 1,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "eligible": 30
+      },
+      "denominator": 33894,
+      "assumptions": [
+        "Use only dates with both counts numeric. Include zeroes. Require a positive total inspected."
+      ],
+      "evidence": [
+        "artwork/factory-2025.png",
+        "evidence/2025-03",
+        "units_inspected",
+        "units_rejected"
+      ],
+      "numerator": 432,
+      "display": "1.2746%"
+    },
+    "null_rejected": {
+      "template": "SUM(units_rejected) / SUM(units_inspected) over paired dates in 2025-08",
+      "status": "VERIFIED",
+      "result": "415/31474",
+      "unit": "ratio",
+      "coverage": {
+        "dates": 31,
+        "direct": 30,
+        "recovered": 0,
+        "source_null": 1,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "eligible": 30
+      },
+      "denominator": 31474,
+      "assumptions": [
+        "Use only dates with both counts numeric. Include zeroes. Require a positive total inspected."
+      ],
+      "evidence": [
+        "artwork/factory-2025.png",
+        "evidence/2025-08",
+        "units_inspected",
+        "units_rejected"
+      ],
+      "numerator": 415,
+      "display": "1.3185%"
+    }
+  },
+  "withheld_factory": {
+    "eligible_rejected_inspected": {
+      "intact_month": [
+        31,
+        487,
+        38276
+      ],
+      "masked_month": [
+        31,
+        487,
+        38276
+      ],
+      "zero": [
+        1,
+        0,
+        0
+      ],
+      "null_inspected": [
+        30,
+        432,
+        33894
+      ],
+      "null_rejected": [
+        30,
+        415,
+        31474
+      ]
+    },
+    "possible_july_10_counts": [
+      {
+        "inspected": 1989,
+        "rejected": 28
+      },
+      {
+        "inspected": 1989,
+        "rejected": 27
+      }
+    ]
+  },
+  "replay": {
+    "blind_seed": 310742,
+    "blind_calendars": 12,
+    "one_field_edits": 2,
+    "matched_day04_panels": 8,
+    "blind_fields": 17544,
+    "blind_control_pairs": 2064,
+    "blind_mismatches": 0,
+    "without_png": {
+      "months": {
+        "trials": 48,
+        "recovered": 5848,
+        "source_nulls": 16,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0
+      },
+      "dates": {
+        "trials": 1462,
+        "recovered": 5848,
+        "source_nulls": 16,
+        "unresolved": 0,
+        "inconsistent": 0,
+        "silent_wrong": 0
+      }
+    },
+    "july_fields_recovered": 496,
+    "identical_pixels": true
+  },
+  "timing": "In memory, perf_counter_ns, median milliseconds after one warm-up.",
+  "measurements": [
+    {
+      "profile": "surat_weather",
+      "year": 2024,
+      "rows": 366,
+      "repeats": 3,
+      "parquet": "27.0.0",
+      "formats": [
+        {
+          "format": "csv",
+          "bytes": 9956,
+          "encode_ms": 0.394,
+          "decode_ms": 0.544,
+          "mismatches": 0
+        },
+        {
+          "format": "png",
+          "bytes": 1431231,
+          "encode_ms": 774.028,
+          "decode_ms": 379.634,
+          "mismatches": 0
+        },
+        {
+          "format": "parquet",
+          "bytes": 5081,
+          "encode_ms": 0.637,
+          "decode_ms": 1.343,
+          "mismatches": 0
+        }
+      ],
+      "gold": {
+        "without_controls_bytes": 1408289,
+        "additional_png_bytes": 22942
+      }
+    },
+    {
+      "profile": "surat_weather",
+      "year": 2025,
+      "rows": 365,
+      "repeats": 3,
+      "parquet": "27.0.0",
+      "formats": [
+        {
+          "format": "csv",
+          "bytes": 9929,
+          "encode_ms": 0.604,
+          "decode_ms": 0.548,
+          "mismatches": 0
+        },
+        {
+          "format": "png",
+          "bytes": 1582761,
+          "encode_ms": 888.389,
+          "decode_ms": 418.575,
+          "mismatches": 0
+        },
+        {
+          "format": "parquet",
+          "bytes": 5103,
+          "encode_ms": 0.701,
+          "decode_ms": 3.086,
+          "mismatches": 0
+        }
+      ],
+      "gold": {
+        "without_controls_bytes": 1560081,
+        "additional_png_bytes": 22680
+      }
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2024,
+      "rows": 366,
+      "repeats": 3,
+      "parquet": "27.0.0",
+      "formats": [
+        {
+          "format": "csv",
+          "bytes": 9478,
+          "encode_ms": 0.432,
+          "decode_ms": 0.472,
+          "mismatches": 0
+        },
+        {
+          "format": "png",
+          "bytes": 1434162,
+          "encode_ms": 784.666,
+          "decode_ms": 360.2,
+          "mismatches": 0
+        },
+        {
+          "format": "parquet",
+          "bytes": 5035,
+          "encode_ms": 0.502,
+          "decode_ms": 1.176,
+          "mismatches": 0
+        }
+      ],
+      "gold": {
+        "without_controls_bytes": 1415128,
+        "additional_png_bytes": 19034
+      }
+    },
+    {
+      "profile": "manufacturing",
+      "year": 2025,
+      "rows": 365,
+      "repeats": 3,
+      "parquet": "27.0.0",
+      "formats": [
+        {
+          "format": "csv",
+          "bytes": 9450,
+          "encode_ms": 0.33,
+          "decode_ms": 0.435,
+          "mismatches": 0
+        },
+        {
+          "format": "png",
+          "bytes": 1432874,
+          "encode_ms": 735.674,
+          "decode_ms": 399.473,
+          "mismatches": 0
+        },
+        {
+          "format": "parquet",
+          "bytes": 5019,
+          "encode_ms": 0.557,
+          "decode_ms": 1.716,
+          "mismatches": 0
+        }
+      ],
+      "gold": {
+        "without_controls_bytes": 1412830,
+        "additional_png_bytes": 20044
+      }
+    }
+  ]
+}

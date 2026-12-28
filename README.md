@@ -2,16 +2,22 @@
 
 ZariSQL explores which SQL results can still be proven when parts of a dataset are missing.
 
-**Day 4 of 5 · Recovery from erased flowers.** Each flower carries one day of synthetic data.
-Four petals hold four measurements in a 12 × 31 calendar. The gold borders
-carry the sum and number of known values for each field by month and by
-day of the month.
+**Day 5 of 5 · PASS.** The [feasibility report](docs/FEASIBILITY.md)
+recommends **GO for owner review of the core**. All results below use
+synthetic data.
 
-Removing all 31 July flowers left each affected column with one unknown.
-The surviving controls determined every July field. A different pattern
-gave two valid answers. In [these four gaps](artwork/day04/four-a.png)
-the 24-hour forecast must average **32 °C**, but the surviving pixels
-cannot establish whether it reached 34 °C. See the [proof](docs/RECOVERY.md).
+Each flower represents one day in a 12 × 31 calendar. Its four petals
+hold four measurements. The gold borders record sums and counts by month
+and day of the month. Those controls can prove some answers even when
+individual flowers are gone.
+
+- Erase [all of July](artwork/day04/surat-2025-july.png) and July 10's
+  24-hour forecast is still recoverable at **32.4 °C**.
+- Erase [four different positions](artwork/day04/four-a.png) and the
+  forecast mean is **32 °C**. Whether any of the four reached **34 °C**
+  remains unknown. Two valid completions give opposite answers.
+- The factory's July reject rate remains **487 / 38,276 = 1.2723%**
+  after losing two June and two July dates. July 10's rate is unknown.
 
 [![Synthetic Surat weather in indigo and teal, with a gold border and paisley pallu](artwork/preview-lagoon.png)](artwork/surat-2025.png)
 
@@ -28,9 +34,28 @@ January 9. January has 31 dates, 30 known production values and a sum of
 
 ## Run offline
 
-Use Python 3.12 or newer from the repository root. The prepared Cloud
-environment includes Pillow and the test tools. In a fresh environment,
-install them once with `python -m pip install -r requirements-dev.txt`.
+Use Python 3.12 or newer from the repository root. The isolated pilot
+runs on Linux with `libseccomp.so.2`. Install the dependencies once.
+
+```sh
+python -m pip install -r requirements-dev.txt duckdb==2.0.1 pyarrow==27.0.0
+```
+
+For the short demo run `python -B -m tools.day05 --demo`. To repeat the
+**entire experiment** and print the evidence as JSON, run
+
+```sh
+python -B -m tools.day05
+```
+
+This command decodes fresh panels, runs the SQL examples, checks withheld
+factory data, repeats the blind and recovery trials and measures the four
+calendars. See the [saved run](docs/day-05.json). Python's SQLite works
+when DuckDB is absent. Without PyArrow the report flags the omitted Parquet
+comparison. Neither command contacts a weather service.
+
+### Individual checks
+
 CSV generation and validation use only the standard library.
 
 ```sh
@@ -85,7 +110,8 @@ otherwise. See the [run report](docs/day-03.json) and
 ## Inspect the results
 
 - [Format and field definitions](docs/FORMAT.md) specify integer units, nulls, calendar padding, erasures, pixel anchors, checks and gold borders.
-- [Feasibility results](docs/STATUS.md) record measured sizes, visual inspection, offline checks and the separate Day 1 Open-Meteo coverage audit.
+- [Pilot decision](docs/FEASIBILITY.md) explains the SQL evidence, tight bounds, storage costs and limits.
+- [Session log](docs/STATUS.md) records measured sizes, visual inspection, offline checks and the separate Day 1 Open-Meteo coverage audit.
 - [Control totals](data/synthetic_controls.csv) list every monthly, day-of-month and annual sum and count.
 
 All example values are synthetic. The optional command
