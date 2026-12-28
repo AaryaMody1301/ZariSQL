@@ -1,2 +1,8 @@
 # Keep measured CSV sizes and control comparisons stable across checkouts.
 data/*.csv text eol=lf
+data/phase01/**/*.csv text eol=lf
+data/phase01/**/*.json text eol=lf
+data/phase01/manifest.json text eol=lf
+data/provenance/*.json text eol=lf
+*.parquet binary
+*.json.gz binary
