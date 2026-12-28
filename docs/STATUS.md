@@ -1,10 +1,10 @@
 # ZariSQL status
 
-**Phase 00 · PASS.** The owner approved GO for the core. The
-[Phase 00 results](#phase-00-core-and-baseline) include a measured
-baseline, the [engine contract](CORE.md), the [v1 plan](#v1-plan)
-and [acceptance criteria](#frozen-v1-acceptance-table). All 249 tests
-passed offline. Live weather coverage remains pending.
+**Phase 01 · PASS.** The [weather and manufacturing inputs](#phase-01-weather-and-manufacturing)
+passed 310 offline tests. See [data credits](../data/README.md),
+[Open-Meteo](https://open-meteo.com/), the [input guide](INPUTS.md) and
+the [Phase 00 acceptance criteria](#frozen-v1-acceptance-table).
+Earlier sections record the state at each historical checkpoint.
 
 ## Historical pilot checkpoints
 
@@ -706,3 +706,133 @@ were checked on Linux. Native Windows execution remains unverified.
 The next safe step is `Phase_01_Weather_and_Manufacturing.txt`.
 Actual weather coverage and paired observations remain unverified.
 No later phase, deployment or release was started.
+
+## Phase 01 weather and manufacturing
+
+**PASS · Both input collections.** Started `codex/phase-01-weather-and-manufacturing`
+at `54abce874a1ed4fb7837f3ef62a9930563bffc98` on `main`, the merge of
+[Phase 00](https://github.com/AaryaMody1301/ZariSQL/pull/6). The approved
+[GO](FEASIBILITY.md) and [249-test baseline](phase-00-run.json) were present.
+Implementation, data and tests are at `bbf3901359e8154b33a3f3ee12dda7d74a8b9f20`.
+The remaining changes are documentation. At the Phase 01 tip, use
+`git diff --stat 54abce8 HEAD`. No earlier test, pilot artifact or
+`zarisql/` module changed.
+
+### Evidence
+
+- [Weather data by Open-Meteo.com](https://open-meteo.com/), NOAA NCEP
+  and Copernicus C3S / ECMWF, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  [Credits and changes](../data/README.md) and the [input guide](INPUTS.md)
+  cover licensing, sources, the date join and integer rounding. Weather
+  retrieval is separate from the offline build. No paid access was used.
+- The [snapshot](../data/snapshots/surat-2025.json.gz) contains 24 HTTP
+  200 responses acquired 2026-12-28 between 11:42:39 and 11:44:37 UTC.
+  The initial January checks were retained as the first two cache entries.
+  The remaining 22 requests used the [downloader](../tools/fetch_weather.py).
+  The [manifest](../data/phase01/manifest.json) records each request.
+  The APIs accepted `gfs_global` and `era5` and supplied the requested
+  series. They did not echo a model identifier. At the common request
+  point 21.17° N, 72.83° E, the GFS and ERA5 grid points differed.
+- [Coverage](../data/phase01/reports/coverage.json) shows 8,760 unique
+  hourly timestamps per source, all 1,460 target measurements, 365 pairs
+  per lead and 365 dates in common. No target or source value was missing.
+  Against ERA5 reanalysis at 09:00 UTC, [annual MAE](../data/phase01/reports/weather_metrics.csv)
+  was 2.0655, 2.0326 and 2.1899 °C at 24, 72 and 168 hours. The seven-day
+  forecast was strictly closest on 113 dates. These results apply to this
+  location, sample and reference. Station accuracy remains unmeasured.
+- Both synthetic plants have the same [matched monthly totals](../data/phase01/reports/factory_metrics.csv).
+  January gives 290/29,000 = 1% for each. A simple mean gives 1.2667%
+  at A and 1% at B. February has zero inspections. March has 29 matched
+  dates and two distinct unpaired dates. A full March or full-year rate
+  is unknown. The [erasure check](../data/phase01/reports/erasure.json)
+  recovered all 16 hidden fields across two dates at each plant, including
+  an inspection null at each plant.
+- All three 365-row [tables](../data/phase01/tables/) matched their CSV
+  and Parquet copies. Replay from the monthly cache reproduced the snapshot
+  exactly. Independent offline builds reproduced all 11 output files byte
+  for byte. The explicit pilot fallback reported 363 synthetic pairs per
+  lead and 361 common dates. Its reports are marked synthetic.
+
+### Reproduction and validation
+
+Use the [locked environment](../README.md#reproducible-setup) from Phase 00.
+The measured host used Linux x86-64, Python 3.12.14, SQLite 3.53.1 and
+PyArrow 27.0.0. The optional network command below is for refreshing
+sources only. Use a fresh cache for new data. Do not expect the original
+retrieval times or identical source responses on a refresh.
+
+```sh
+export TMPDIR=/workspace/scratch/phase01
+python -B -m tools.fetch_weather --cache "$TMPDIR/cache" --snapshot data/snapshots/surat-2025.json.gz
+```
+
+For offline replay, use the checked-in snapshot. The following commands
+also work with a different writable scratch directory. Run the archive
+checks in a fresh directory. The pilot comparison omits only per-format
+encode and decode timings.
+
+```sh
+export TMPDIR=/workspace/scratch/phase01
+export PYTHONHASHSEED=0 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+python -m pip check
+python -m ruff check --no-cache .
+python -m ruff format --no-cache --check .
+git diff --check 54abce8
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/pilot.trace" python -B -m tools.day05 > "$TMPDIR/pilot.json"
+python - "$TMPDIR/pilot.json" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+def normalized(path):
+    report = json.loads(Path(path).read_text(encoding="utf-8"))
+    for calendar in report["measurements"]:
+        for item in calendar["formats"]:
+            del item["encode_ms"], item["decode_ms"]
+    return json.dumps(report, sort_keys=True)
+
+assert normalized("docs/day-05.json") == normalized(sys.argv[1])
+PY
+mkdir -p "$TMPDIR/clean"
+git archive bbf3901 | tar -xf - -C "$TMPDIR/clean"
+cd "$TMPDIR/clean"
+python -B -S -m tools.smoke
+python -B -m zarisql validate
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/export.trace" python -B -m tools.phase01 --snapshot data/snapshots/surat-2025.json.gz --out "$TMPDIR/verified"
+diff -qr data/phase01 "$TMPDIR/verified"
+python -B -m tools.phase01 --synthetic --out "$TMPDIR/synthetic"
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/clean-tests.trace" python -B -m pytest -q -p no:cacheprovider -W error
+test "$(grep -vh sendfile "$TMPDIR"/{pilot,export,clean-tests}.trace | wc -l)" = 0
+```
+
+The cache-only replay below was verified on the host with all 24
+monthly entries already present. A missing entry triggers retrieval,
+so keep this step outside the offline suite.
+
+```sh
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/cache.trace" python -B -m tools.fetch_weather --cache "$TMPDIR/cache" --snapshot "$TMPDIR/replayed.json.gz"
+cmp data/snapshots/surat-2025.json.gz "$TMPDIR/replayed.json.gz"
+python -B -m tools.phase01 --snapshot "$TMPDIR/replayed.json.gz" --out "$TMPDIR/verified"
+```
+
+**310 passed, 0 failed, 0 skipped** in the clean archive. The 61
+new tests exercise [hour alignment](../tests/test_surat.py),
+[bounded requests with local doubles](../tests/test_fetch_weather.py),
+[hand-calculated metrics](../tests/test_input_metrics.py) and
+[independent export checks](../tests/test_phase01.py). The factory repair
+also ran in a fresh interpreter with Python file opens blocked after
+imports. The original replay matched every non-timing field in
+[Day 5](day-05.json), including 12 blind calendars, the 31-versus-4
+counterexample and all 15 SQL answers. Ruff, formatting, whitespace,
+dependency and smoke checks passed.
+
+There were zero network system calls for the cached snapshot and table
+build. Test and pilot traces contained only local file copies, 4,952 and
+8,405 respectively. No weather was requested by tests. During development
+a coordinate assertion failed after grid metadata became numeric. It now
+checks both full coordinate pairs and elevations against the responses.
+The targeted and full reruns passed. Native Windows was not exercised.
+Additional spend was ₹0.
+
+The next safe step is `Phase_02_Visible_Format.txt`. The pilot images
+remain synthetic. No new image format, deployment or release was made.

@@ -2,12 +2,15 @@
 
 ZariSQL explores which SQL results can still be proven when parts of a dataset are missing.
 
-**Phase 00 · Core and baseline.** The owner approved the
-[pilot decision](docs/FEASIBILITY.md). The [recovery engine](docs/CORE.md)
-runs on plain integer grids without SQL, networking or image libraries.
-See the [v1 acceptance table and measured checks](docs/STATUS.md).
-All examples here use synthetic data.
+**Phase 01 · Weather and manufacturing inputs.** The
+[input guide](docs/INPUTS.md) covers [archived Surat weather](data/phase01/tables/surat_gfs_era5_2025.csv)
+from [Open-Meteo](https://open-meteo.com/) and two [synthetic plants](data/phase01/reports/factory_metrics.csv).
+See the [data credits](data/README.md) and [verification log](docs/STATUS.md).
+The [recovery engine](docs/CORE.md) still runs on plain integer grids.
 
+## Synthetic pilot
+
+The original images and the SQL demonstration below use synthetic data.
 Each flower represents one day in a 12 × 31 calendar. Its four petals
 hold four measurements. The gold borders record sums and counts by month
 and day of the month. Those controls can prove some answers even when
@@ -92,6 +95,22 @@ Install the built wheel in the desired Python environment with
 The [library example](docs/CORE.md#library-example) also works outside
 the repository.
 
+### Rebuild Phase 01 offline
+
+Run these commands from the checkout after the locked setup above.
+The first command checks the snapshot and rebuilds three CSV and Parquet
+pairs, the manifest, coverage, SQL metrics and recovery evidence. The
+second uses only synthetic sources. Each verifies an existing identical
+output and refuses to replace a different collection.
+
+```sh
+python -B -m tools.phase01 --snapshot data/snapshots/surat-2025.json.gz --out build/phase01
+python -B -m tools.phase01 --synthetic --out build/synthetic
+```
+
+The [separate acquisition command](docs/INPUTS.md#optional-acquisition)
+is the only Phase 01 command that requests weather from the provider.
+
 ### Pilot replay on Linux
 
 For the short demo run `python -B -m tools.day05 --demo`. To repeat the
@@ -167,6 +186,6 @@ otherwise. See the [run report](docs/day-03.json) and
 - [Session log](docs/STATUS.md) records measured sizes, visual inspection, offline checks and the separate Day 1 Open-Meteo coverage audit.
 - [Control totals](data/synthetic_controls.csv) list every monthly, day-of-month and annual sum and count.
 
-All example values are synthetic. The optional command
+The separate Day 1 command
 `python tools/check_open_meteo.py` contacts Open-Meteo to count available
 Surat timestamps. It leaves the CSVs untouched.
