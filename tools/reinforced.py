@@ -6,8 +6,8 @@ from io import BytesIO
 
 from PIL import Image
 
-from zarisql.contract import FIELDS, WEATHER, field_bounds
-from zarisql.pairs import solve_pair
+from zarisql.contract import WEATHER
+from zarisql.repair import recover_report
 from zarisql.stitches import header
 from zarisql.weave import MEDALLION, _sew, render
 
@@ -44,34 +44,14 @@ def _repair(report):
     """Use the observed rows, ordinary controls and W1 controls alone."""
     profile = report["header"]["profile"]
     visible = {date.fromisoformat(k): tuple(v) for k, v in report["rows"].items()}
-    gaps = {}
+    solved = recover_report(report, version="W1")
+    repairs = {}
     for issue in report["issues"]:
         require(issue["code"] == "erased", "W1 trial requires addressable erasures")
         day = date.fromisoformat(issue["at"])
-        gaps.setdefault(day.month, []).append(day)
-    repairs = {}
-    for m, days in gaps.items():
-        days.sort()
-        positions = tuple(d.day for d in days)
-        fields = []
-        for i, name in enumerate(FIELDS[profile]):
-            total, count = report["controls"]["month"][str(m)][i]
-            weighted, validity = report["weighted"][str(m)][i]
-            for day, row in visible.items():
-                if day.month == m and row[i] is not None:
-                    total -= row[i]
-                    count -= 1
-                    weighted -= day.day * row[i]
-                    validity -= day.day
-            fields.append(
-                solve_pair(
-                    positions,
-                    (total, count),
-                    (weighted, validity),
-                    field_bounds(profile, name),
-                )
-            )
-        repairs.update(zip(days, zip(*fields, strict=True), strict=True))
+        row = solved[day]
+        require(all(f.state == "recovered" for f in row), "W1 deduction failed")
+        repairs[day] = tuple(f.value for f in row)
     complete = visible | repairs
     _witness(report, profile, report["header"]["year"], complete, repairs)
     for m in range(1, 13):
