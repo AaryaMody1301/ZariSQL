@@ -1,13 +1,11 @@
 # ZariSQL status
 
-**Phase 01 · PASS.** The [weather and manufacturing inputs](#phase-01-weather-and-manufacturing)
-passed 310 offline tests. See [data credits](../data/README.md),
-[Open-Meteo](https://open-meteo.com/), the [input guide](INPUTS.md) and
-the [Phase 00 acceptance criteria](#frozen-v1-acceptance-table).
-The [Phase 00 recheck](#phase-00-recheck-after-go) passed 318 offline
-tests. The [Phase 01 input recheck](#phase-01-input-recheck) passed 329
-and reproduced all 11 published files. Earlier sections record the state
-at each historical checkpoint.
+**Phase 01 · PASS.** The [final verification](#final-phase-01-verification)
+passed 331 offline tests and reproduced all 11 published files.
+See the [weather and manufacturing inputs](#phase-01-weather-and-manufacturing),
+[data credits](../data/README.md), [Open-Meteo](https://open-meteo.com/),
+[input guide](INPUTS.md) and [Phase 00 acceptance criteria](#frozen-v1-acceptance-table).
+Earlier sections record the state at each historical checkpoint.
 
 ## Historical pilot checkpoints
 
@@ -984,7 +982,8 @@ Python 3.12.14, the base passed 318 tests. A clean `git archive b44d239`
 passed **329 tests with zero failures or skips**. The [focused offline
 commands](INPUTS.md#offline-replay) passed 72 tests. Dependency, smoke,
 Ruff lint and format checks passed. The full suite's network trace
-contained only 4,952 local file copies. No live weather request ran.
+contained only 4,952 local file copies. No live weather request ran in
+that replay.
 
 Both build modes matched their base outputs byte for byte. The checked
 snapshot reproduced all 11 files under [data/phase01](../data/phase01/).
@@ -993,3 +992,135 @@ the gzip bytes. A separate DuckDB check matched all three CSV and Parquet
 pairs and the 78 weather and 26 plant metric rows. Coverage remains 365
 common dates for Surat and 363 matched dates for each synthetic plant.
 The full-year plant rejection rates remain unknown.
+
+### Final Phase 01 verification
+
+The [pilot GO](FEASIBILITY.md), [Day 5 evidence](day-05.json), [Phase 00
+baseline](phase-00-run.json) and [recheck](phase-00-recheck.json) are
+present. The changes from `567e850` to `f383849` cover Phase 01 inputs,
+tests and documentation. Use `git diff --stat 567e850 f383849` for the
+tested revision and `git diff --stat 567e850 HEAD` at the PR tip for the
+final documentation as well. The core, image format, artwork, snapshot and
+published tables are unchanged.
+
+The original [plant demonstration](../tools/plants.py) isolated its test
+replay but ran the build's recovery in the generator process. An initial
+test saw zero worker calls. The build now starts the [worker](../tools/plant_worker.py)
+with only the masked calendar and 43 controls. A test at the solver
+boundary confirmed that opening the recipe raised `PermissionError`.
+Both plants recovered eight withheld fields each, including a source null.
+An additional offline trial injected a zero, a missing 72-hour forecast
+and a missing ERA5 target hour on two dates. The CSV kept 365 dates,
+with 364, 363 and 364 forecast pairs and 363 dates in common. The zero
+remained numeric. Both gap reasons appeared in coverage.
+
+#### Separate source check
+
+The [Previous Runs](https://open-meteo.com/en/docs/previous-runs-api)
+and [Historical Weather](https://open-meteo.com/en/docs/historical-weather-api)
+documentation, [terms](https://open-meteo.com/en/terms),
+[pricing](https://open-meteo.com/en/pricing) and [licence](https://open-meteo.com/en/licence)
+were checked separately from the offline run. See [credits and changes](../data/README.md).
+On 2026-12-29 at 07:32:07 UTC, two January requests to Open-Meteo returned
+HTTP 200. The requested models were accepted. Neither response echoed
+a model name. All 124 target measurements matched the January snapshot.
+The results below concern ERA5 reanalysis and forecasts at different grids.
+
+| Pinned identifier | Returned coordinates | Elevation | Hours | Non-null target values |
+| --- | --- | ---: | ---: | ---: |
+| `gfs_global` | 21.145462° N, 72.77344° E | 17 m | 744 | 93 / 93 |
+| `era5` | 21.25° N, 72.75° E | 17 m | 744 | 31 / 31 |
+
+To repeat just this **optional network check**, use the following from the
+repository root. The snapshot stays unchanged. A later retrieval may differ.
+
+```sh
+python -B - <<'PY'
+import gzip
+from tools.fetch_weather import download
+from tools.surat import parse, read_month, requests
+
+with gzip.open("data/snapshots/surat-2025.json.gz") as source:
+    saved = {item["meta"]["url"]: item for item in parse(source.read())}
+for spec in requests()[:2]:
+    targets, audit = read_month(spec, parse(download(spec)))
+    original, _ = read_month(spec, saved[spec.url])
+    print(audit, sum(v is not None for row in targets.values() for v in row),
+          targets == original)
+PY
+```
+
+#### Offline commands
+
+Activate the [locked environment](../README.md#reproducible-setup) first.
+Use a new scratch directory outside the checkout. The synthetic comparison
+uses a second build from the base. All tests use bundled data or local
+response doubles.
+
+```sh
+set -eu
+export PYTHONHASHSEED=0 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INDEX=1
+TMPDIR="$(mktemp -d)"
+export TMPDIR
+mkdir "$TMPDIR/clean" "$TMPDIR/base"
+git diff --check 567e850 HEAD
+git archive 567e850 | tar -xf - -C "$TMPDIR/base"
+git archive f383849 | tar -xf - -C "$TMPDIR/clean"
+(cd "$TMPDIR/base" && python -B -m tools.phase01 --synthetic --out "$TMPDIR/base-synthetic")
+cd "$TMPDIR/clean"
+python -m pip check
+python -B -S -m tools.smoke
+python -B -m zarisql validate
+python -m ruff check --no-cache .
+python -m ruff format --no-cache --check .
+for mode in archive synthetic; do
+    if [ "$mode" = archive ]; then
+        set -- --snapshot data/snapshots/surat-2025.json.gz
+    else
+        set -- --synthetic
+    fi
+    strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/$mode.trace" python -B -m tools.phase01 "$@" --out "$TMPDIR/$mode"
+    python -B -m tools.phase01 "$@" --out "$TMPDIR/$mode"
+done
+diff -qr data/phase01 "$TMPDIR/archive"
+diff -qr "$TMPDIR/base-synthetic" "$TMPDIR/synthetic"
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/focused.trace" python -B -m pytest -q -p no:cacheprovider -W error tests/test_surat.py tests/test_fetch_weather.py tests/test_input_metrics.py tests/test_phase01.py
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/suite.trace" python -B -m pytest -q -p no:cacheprovider -W error
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/pilot.trace" python -B -m tools.day05 > "$TMPDIR/pilot.json"
+test "$(grep -vh sendfile "$TMPDIR"/*.trace | wc -l)" = 0
+python - "$TMPDIR/pilot.json" <<'PY'
+import json, sys
+from pathlib import Path
+
+def normalized(path):
+    report = json.loads(Path(path).read_text(encoding="utf-8"))
+    for calendar in report["measurements"]:
+        for item in calendar["formats"]:
+            del item["encode_ms"], item["decode_ms"]
+    return report
+
+assert normalized("docs/day-05.json") == normalized(sys.argv[1])
+PY
+```
+
+#### Results and handoff
+
+**PASS.** The clean Linux x86-64 archive on Python 3.12.14 passed 331 tests
+with zero failures or skips, including 74 focused Phase 01 tests. The
+dependency check, both smoke examples, CSV validation, Ruff lint and
+format checks, and whitespace checks passed. Both offline commands
+verified their own output on rerun. All 11 archived-weather outputs and
+the synthetic build matched their respective baselines byte for byte.
+The focused tests and both builds had empty network traces. The full
+suite and pilot recorded only 4,952 and 8,405 local file copies respectively.
+
+The [Day 5 replay](day-05.json) matched every field except elapsed times.
+All 15 SQL answers held. Twelve blind calendars matched 17,544 fields
+and 2,064 control pairs. All 496 July fields recovered. The two basic
+four-hole panels remained identical with opposite threshold answers,
+so the threshold stayed unknown.
+
+No Phase 01 blocker remains. Native Windows was not exercised. The
+separate January source check did not refresh the tracked archive.
+Station accuracy and exact issuance times remain unverified. Additional
+spend was ₹0. The next prompt is `Phase_02_Visible_Format.txt`.
