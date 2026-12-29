@@ -166,6 +166,7 @@ def test_reject_wrong_or_duplicate_timestamps(bad):
         "time_unit",
         "off_hour",
         "status",
+        "decimal_status",
         "retrieval",
         "url",
     ],
@@ -186,6 +187,8 @@ def test_reject_bad_hourly_shape_units_or_envelope(fault):
         hourly["temperature_2m"][1] = -120
     elif fault == "status":
         item["meta"]["status"] = 429
+    elif fault == "decimal_status":
+        item["meta"]["status"] = Decimal("200.0")
     elif fault == "retrieval":
         item["meta"]["retrieved"] = "2026-01-04"
     else:

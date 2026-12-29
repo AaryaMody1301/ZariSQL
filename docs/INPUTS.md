@@ -27,6 +27,12 @@ path when the inputs change. A bad or missing snapshot is an error.
 Only `--synthetic` selects the labelled pilot fallback, whose manifest
 marks real coverage pending.
 
+The builder computes each input checksum from the same bytes it parses.
+If a refresh replaces the snapshot while a build is running, the manifest
+still identifies the version used for the tables. Both the gzip file and
+its expanded contents are limited to 4,000,000 bytes. The synthetic
+fallback checks the pilot CSV against its canonical encoding.
+
 | Output | Contents |
 | --- | --- |
 | [Manifest](../data/phase01/manifest.json) | Source identity, exact requests, retrieval times, returned grids, units, changes and SHA-256 file checksums |
@@ -147,7 +153,11 @@ The validator therefore enforces produced ≥ inspected ≥ rejected among
 known counts. Delayed or repeated inspections would require a different
 cohort definition. Daily summaries cannot establish a sequence of events.
 
-The [generator](../tools/plants.py) uses a separate [provenance file](../data/provenance/factory_2025.json).
+The [generator](../tools/plants.py) reads its version and seed from a
+separate [provenance file](../data/provenance/factory_2025.json). It checks
+the supported version, both plant names, the integer seed, the year 2025
+and a nonempty cohort description. Duplicate JSON keys are rejected.
+
 At plant A the first two days' rejections are concentrated on day one.
 Plant B spreads them in proportion to inspections. Every month's matched
 totals agree between plants, but the daily exceptions differ.
@@ -171,8 +181,15 @@ totals agree between plants, but the daily exceptions differ.
   March 18's 700 inspections.
 
 The repair demonstration retains ordinary controls before erasing
-January 2 and March 15. Only masked rows and the 43 month and day groups
-reach recovery. The validator checks the result afterward. The March
-inspection residual is (0, 0), a proven null. Plant A's January 2 rejection
-residual is (0, 1), a proven zero. [The replay test](../tests/test_phase01.py)
-repeats the solution in an isolated interpreter with file opens blocked.
+January 2 and March 15. For each plant the builder starts a fresh
+[recovery worker](../tools/plant_worker.py) with Python isolation enabled.
+After importing the calendar adapter and core, the worker blocks Python
+file opens. It receives only masked rows and 43 month and day groups on
+standard input. A null row marks an erasure. A null field inside a row
+remains a source null. The parent compares the results with the withheld
+dates after the worker exits.
+
+The March inspection residual is (0, 0), a proven null. Plant A's January 2
+rejection residual is (0, 1), a proven zero. The [replay tests](../tests/test_phase01.py)
+inspect the worker input, verify that opening the recipe fails and repeat
+the deductions independently.
