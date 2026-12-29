@@ -1,7 +1,12 @@
 # ZariSQL status
 
-**Phase 01 · PASS.** The [final verification](#final-phase-01-verification)
-passed 331 offline tests and reproduced all 11 published files.
+**Phase 02 · PASS.** The [visible format verification](#phase-02-visible-format)
+passed 368 offline tests. Each of the [three originals](../artwork/phase02/)
+and its RGB-only rebuild matched all fields, dates and control pairs.
+See the [layout specification](FORMAT.md) and [measured results](../artwork/phase02/verification.json).
+
+The [Phase 01 verification](#final-phase-01-verification) passed 331
+offline tests and reproduced all 11 published files.
 See the [weather and manufacturing inputs](#phase-01-weather-and-manufacturing),
 [data credits](../data/README.md), [Open-Meteo](https://open-meteo.com/),
 [input guide](INPUTS.md) and [Phase 00 acceptance criteria](#frozen-v1-acceptance-table).
@@ -1124,3 +1129,131 @@ No Phase 01 blocker remains. Native Windows was not exercised. The
 separate January source check did not refresh the tracked archive.
 Station accuracy and exact issuance times remain unverified. Additional
 spend was ₹0. The next prompt is `Phase_02_Visible_Format.txt`.
+
+## Phase 02 visible format
+
+**PASS.** Base `33e0deb` on `main` contains the [pilot GO](FEASIBILITY.md),
+[Day 5 evidence](day-05.json), grid engine and verified Phase 01 inputs.
+Implementation `2b117b9` adds layout 2. The follow-up changes only the
+README, data credits, input guide, format specification and this record.
+All 11 Phase 01 files matched an offline build from the bundled snapshot.
+
+### Changes and evidence
+
+- [Packet writer](../zarisql/stitches.py), [contract](../zarisql/contract.py),
+  [weaver](../zarisql/weave.py) and [legend](../zarisql/legend.py) preserve
+  the pilot's calendar and anchors. Layout 2 adds the compass, series,
+  target and source codes, readable axes, attribution and border guide.
+  The schema ID fixes field order and units. Basic protection reserves a
+  separate rail for future reinforced controls.
+- [Reader](../zarisql/decode.py) and [pixel sampler](../zarisql/pixels.py)
+  enforce the geometry, contrast, header dictionary, per-block checks and
+  field limits. The [adapter](../zarisql/repair.py) validates layout 2
+  evidence. The [pilot W1 reader](../zarisql/weighted.py) accepts only
+  layout 1. The numerical solver and all pilot fixtures are unchanged.
+- The [builder](../tools/phase02.py) produces three full panels, the enlarged
+  [motif locator](../artwork/phase02/locator.png) and a
+  [comparison report](../artwork/phase02/verification.json). The
+  [37 tests](../tests/test_visible_format.py) include small synthetic
+  [reference strips and expected tables](../tests/vectors/visible/).
+  No fixture or source file enters the reader.
+
+| Original 2025 PNG | File bytes | Dates | Fields | Source nulls | Control pairs | Mismatches original / from RGB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Surat](../artwork/phase02/surat-2025.png) | 1,552,767 | 365 | 1,460 | 0 | 172 | 0 / 0 |
+| [Synthetic plant A](../artwork/phase02/plant-a-2025.png) | 1,417,273 | 365 | 1,460 | 4 | 172 | 0 / 0 |
+| [Synthetic plant B](../artwork/phase02/plant-b-2025.png) | 1,417,888 | 365 | 1,460 | 4 | 172 | 0 / 0 |
+
+The builder compares dates, typed values, null masks, identity and every
+sum and count. The [plain-grid comparison](../tools/day03.py) groups the
+source rows directly by month and day, independently of the border writer
+and solver. Each original has **17,520 core bits**, 372 markers, 8 compass
+bits, 152 header bits, 6,364 redundant control bits, 172 alignment bits
+and 6,544 local check bits. That gives 31,132 sampled stitches. See the
+[bit budget](FORMAT.md#cell-states-and-bit-budget) for leap years.
+
+Four additional calendars generated at test time used years 2040, 2041,
+2042 and 2044 with seeds `7261 + year`. After covering the pallu and top
+labels, reversing the colors and saving from raw RGB, the isolated Linux
+reader matched 1,462 dates, 5,848 fields including 466 nulls, and 688
+control pairs. Boundary tests verified the factory monthly pair (126914, 31)
+and negative weather sums. The reader rejected wrong markers, bad headers,
+unrecognized IDs and rotations. Checked but forbidden values and blocks
+copied between plants failed locally.
+
+In the layout 2 synthetic weather test, all 124 erased July fields were
+recovered. With the four other tiles erased instead, both completions
+gave identical RGB pixels across the entire panel and all 16 lost fields
+remained unresolved. The separate legacy Day 5 replay matched every saved
+result except elapsed times, including all 15 SQL answers.
+
+### Offline reproduction
+
+Use the [locked Linux setup](../README.md#reproducible-setup) with
+`strace` and `libseccomp.so.2`. Commands below replay the checks from a
+clean archive. The two builder runs share an output path to verify
+reproducibility. The acquisition command is separate and was never run.
+
+```sh
+set -euo pipefail
+export PYTHONHASHSEED=0 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INDEX=1
+TMPDIR="$(mktemp -d)"
+export TMPDIR
+offline_check() {
+    local trace_path="$TMPDIR/$1.trace"
+    shift
+    strace -f -qq -yy -e trace=network -e signal=none -o "$trace_path" "$@"
+}
+git diff --check 33e0deb HEAD
+mkdir "$TMPDIR/clean"
+git archive 2b117b9 | tar -xf - -C "$TMPDIR/clean"
+cd "$TMPDIR/clean"
+python -m pip check
+python -B -S -m tools.smoke
+python -B -m zarisql validate
+python -m ruff check --no-cache .
+python -m ruff format --no-cache --check .
+offline_check inputs python -B -m tools.phase01 --snapshot data/snapshots/surat-2025.json.gz --out "$TMPDIR/inputs"
+diff -qr data/phase01 "$TMPDIR/inputs"
+offline_check build python -B -m tools.phase02 --out "$TMPDIR/examples" > "$TMPDIR/summary.json"
+offline_check repeat python -B -m tools.phase02 --out "$TMPDIR/examples" > "$TMPDIR/repeat.json"
+diff -qr artwork/phase02 "$TMPDIR/examples"
+cmp "$TMPDIR/summary.json" "$TMPDIR/examples/verification.json"
+cmp "$TMPDIR/summary.json" "$TMPDIR/repeat.json"
+for series in surat plant-a plant-b; do
+    offline_check "$series" python -B -m zarisql.decode "$TMPDIR/examples/$series-2025.png" > "$TMPDIR/$series.json"
+done
+offline_check visible python -B -m pytest -q -p no:cacheprovider -W error tests/test_visible_format.py
+offline_check suite python -B -m pytest -q -p no:cacheprovider -W error
+offline_check replay python -B -m tools.day05 > "$TMPDIR/replay.json"
+if grep -hv 'sendfile(' "$TMPDIR"/*.trace; then exit 1; fi
+python -B - "$TMPDIR/replay.json" <<'PY'
+import json, sys
+from pathlib import Path
+
+def normalized(path):
+    report = json.loads(Path(path).read_text(encoding="utf-8"))
+    for calendar in report["measurements"]:
+        for item in calendar["formats"]:
+            del item["encode_ms"], item["decode_ms"]
+    return report
+
+assert normalized("docs/day-05.json") == normalized(sys.argv[1])
+PY
+```
+
+### Result and handoff
+
+On Linux x86-64 with Python 3.12.14 and Pillow 13.0.0, **368 passed,
+0 failed, 0 skipped** in 226.26 s. The 37 focused cases passed in
+45.53 s. Dependency, smoke, CSV validation, formatting, lint and diff
+checks passed after correcting initial lint findings. All three CLI
+reads returned `ok`. All five Phase 02 files matched byte for byte.
+Build and CLI network traces were empty. The focused tests, full suite
+and pilot replay recorded only local file copies via `sendfile`
+(1,084, 6,038 and 8,405 respectively).
+
+Additional spend was ₹0. No open Phase 02 gaps remain. Native Windows
+was untested. Only upright, unscaled digital originals are supported.
+CRC checks cannot authenticate a source. The browser decoder and
+reinforced mode are future work. Next prompt is `Phase_03_Browser_Decoder.txt`.

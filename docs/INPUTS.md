@@ -5,7 +5,8 @@ calendars. Only the Surat table uses archived forecasts and reanalysis.
 [Weather data by Open-Meteo.com](https://open-meteo.com/), NOAA NCEP and
 Copernicus C3S / ECMWF, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 See [upstream credits and changes](../data/README.md).
-Both plants and all existing textile examples are synthetic.
+Both plants and all pilot textiles are synthetic. The
+[layout 2 Surat panel](../artwork/phase02/surat-2025.png) uses this archive.
 
 ## Offline replay
 

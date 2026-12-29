@@ -1,9 +1,24 @@
-# ZariSQL calendar and visible PNG format · Version 1
+# ZariSQL calendar and visible PNG format · Layout 2
 
-To read a panel from pixels alone, start with the [pixel map](#pixel-map).
-The calendar and field tables below define the meaning of the recovered integers.
-The visible layout is fixed for this pilot. The [reader output](#reader-output)
-keeps missing evidence separate from verified source nulls.
+**Basic layout 2 is frozen.** The [pixel map](#pixel-map) and [header](#header-body-h)
+define how to read a panel from pixels alone. The reader also accepts
+the pilot's layout 1 with its original field descriptors. Both use the
+same calendar, flowers, controls, checks and [evidence states](#reader-output).
+The layout version is independent of the product milestone.
+
+Download an unscaled 2025 PNG for [Surat](../artwork/phase02/surat-2025.png?raw=1),
+[synthetic plant A](../artwork/phase02/plant-a-2025.png?raw=1) or
+[synthetic plant B](../artwork/phase02/plant-b-2025.png?raw=1).
+Follow the [offline commands](../README.md#rebuild-and-read-phase-02-offline)
+to reproduce them. The reader takes one PNG. It never needs the manifest,
+fixture directory, source rows, network, event history or expected answers.
+
+![January 1 in Surat at six times actual size, showing petal order, values and binary stitches](../artwork/phase02/locator.png)
+
+The separate guide magnifies one flower from the Surat original.
+[Weather data by Open-Meteo.com](https://open-meteo.com/), NOAA NCEP and
+Copernicus C3S / ECMWF under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+See [credits and changes](../data/README.md).
 
 A profile-year has one record per Gregorian date. Rows 1–12 represent months
 and columns 1–31 represent the day of the month. The logical cell for March 7
@@ -11,8 +26,9 @@ is row 3, column 7. Python uses zero-based indices, so this is `grid[2][6]`.
 
 ## Source records
 
-Each `synthetic_<profile>_<year>.csv` has a header, a `date` in `YYYY-MM-DD`
-form and four fields in the order below. The writer emits UTF-8 without a
+The [Phase 01 tables](INPUTS.md) and the pilot CSVs have a header, a
+`date` in `YYYY-MM-DD` form and four fields in the order below.
+The writer emits UTF-8 without a
 byte order mark, comma separators and LF line endings including the last
 record. Numeric fields use decimal integers with no whitespace, plus sign,
 leading zeros, fractions or exponents. An empty measurement means source null.
@@ -29,20 +45,22 @@ The profile `surat_weather` represents 2 m air temperature valid at 09:00 UTC
 each day in Surat. Every field uses **integer tenths of °C**, from −1000 to
 1000 inclusive. For example, 302 means 30.2 °C.
 
-| Position | Field | Meaning at the target time |
-| --- | --- | --- |
-| 1 | `forecast_24h_tenths_c` | Forecast made 24 hours earlier |
-| 2 | `forecast_72h_tenths_c` | Forecast made 72 hours earlier |
-| 3 | `forecast_168h_tenths_c` | Forecast made 168 hours earlier |
-| 4 | `era5_tenths_c` | Synthetic ERA5-style reference |
+| Petal | Phase 01 column | Pilot and grid field | Meaning |
+| --- | --- | --- | --- |
+| North | `forecast_24h` | `forecast_24h_tenths_c` | 24-hour lead |
+| East | `forecast_72h` | `forecast_72h_tenths_c` | 72-hour lead |
+| South | `forecast_168h` | `forecast_168h_tenths_c` | 168-hour lead |
+| West | `reference` | `era5_tenths_c` | ERA5 reanalysis or its example counterpart |
 
-The synthetic generator adds integer noise to an invented monthly baseline,
-then perturbs the reference separately at each lead. These values support
-format tests only. Data from the live availability check never enters them.
+In series `surat` the leads are the provider's fixed Previous Runs offsets.
+The time is the valid time. Exact issue times are unavailable. The request
+point and the returned model grids differ. See [alignment and rounding](INPUTS.md#surat-alignment-and-precision).
+The pilot uses invented values and an ERA5-style reference.
 
 ### Manufacturing
 
-The profile `manufacturing` represents a fictional factory's daily summary.
+The profile `manufacturing` represents one plant's local business date.
+Both column and grid names follow this clockwise order starting at north.
 
 | Position | Field | Unit | Inclusive range |
 | --- | --- | --- | --- |
@@ -51,13 +69,24 @@ The profile `manufacturing` represents a fictional factory's daily summary.
 | 3 | `units_rejected` | Units | 0–4094 |
 | 4 | `downtime_minutes` | Minutes in the day | 0–1440 |
 
-Known counts must satisfy produced ≥ inspected ≥ rejected. If inspections
-are unknown, rejections still cannot exceed known production. The examples
-have Sunday shutdowns and use no employer data.
+Use the same plant and date for all production and inspection counts.
+Rejected units belong to that day's inspected cohort. Known counts must
+satisfy produced ≥ inspected ≥ rejected. If inspections are unknown,
+rejections still cannot exceed known production. The examples use no
+employer data and contain no shift or event history.
 
 ### Reproducible examples
 
-Each profile-year has a private Python random generator. Its seed is
+`python -B -m tools.phase02 --out build/phase02` checks the canonical
+CSV bytes against the Phase 01 manifest **before encoding**. It draws
+three panels, compares each read with the original table and repeats
+after creating a fresh PNG from just the decoded RGB array. A separate
+grouping of the input dates checks every control without the solver.
+See [measurements](../artwork/phase02/verification.json).
+
+The older `python -m zarisql.weave` command builds layout 1 from the
+synthetic pilot CSVs. Each pilot profile-year has a private Python
+random generator. Its seed is
 `2 × year` for weather and `2 × year + 1` for manufacturing. The generator
 sets one field to null on each of four dates after drawing the values.
 Positions 1–4 are missing on January 9, March 12, August 19 and November 24
@@ -83,6 +112,29 @@ original integer units, without the weather storage offset.
 Non-dates and erasures are whole-cell states outside the field codes. Neither
 can appear as a source row. A normal year has 365 dates and 7 padded positions.
 A leap year has 366 dates and 6 padded positions.
+
+The core contains **365 × 4 × 12 = 17,520 bits** in a normal year.
+Each additional bit below has its own visible stitch. The totals count
+only sampled symbols in basic layout 2.
+
+| Function | Normal year | Leap year |
+| --- | ---: | ---: |
+| Core field codes | 17,520 | 17,568 |
+| Calendar markers | 372 | 372 |
+| Orientation | 8 | 8 |
+| Header body | 152 | 152 |
+| Header check | 16 | 16 |
+| Local day checks | 5,840 | 5,856 |
+| Redundant sums and counts | 6,364 | 6,364 |
+| Alignment in controls | 172 | 172 |
+| Local control checks | 688 | 688 |
+| **Total** | **31,132** | **31,196** |
+
+Layout 1 omits the eight orientation bits. The unpacked RGB raster is
+29,491,200 bytes in either layout. The published 2025 PNGs occupy
+1,552,767 bytes for Surat, 1,417,273 for plant A and 1,417,888 for plant B.
+PNG size depends on the artwork and encoder. These measurements describe
+those files only.
 
 ## Controls and visible gold borders
 
@@ -114,10 +166,14 @@ that every original cell is unique or recoverable.
 ## Pixel map
 
 Use one unscaled **5120 × 1920** panel. The writer emits a flat, opaque,
-8-bit RGB PNG containing only IHDR, IDAT and IEND chunks. The pallu with
-three mango-shaped ornaments is on the right. The horizontal band of small
-flowers is at the top. Do not rotate, mirror, crop or resample. A thumbnail
-or enlarged detail cannot substitute for the original.
+8-bit RGB PNG containing only IHDR, IDAT and IEND chunks. No palette,
+alpha, ancillary chunks, second image or trailing bytes are allowed.
+The pallu sits at the right. Layout 2 places a field legend between two
+mango ornaments, labels the calendar axes and adds a compass at top left.
+Layout 1 has three mango ornaments. Keep the panel upright. A 90° or 270°
+rotation has the wrong dimensions. Turning 180° or mirroring moves the
+header away from its required anchors. Reject these inputs without
+resampling or trying other orientations.
 
 Use zero-based pixel coordinates measured from the upper left. Positive x
 points right, positive y down. Gregorian months `m` and day numbers `d`
@@ -126,16 +182,40 @@ exclude their right and bottom edges.
 
 | Region | Centre in pixels | Contents |
 | --- | --- | --- |
+| Compass in layout 2 | (64, 128) | 8 orientation stitches |
 | Header at the border junction | (4160, 1792) | 168 stitches |
 | Day at row m, column d | (192 + 128(d − 1), 256 + 128(m − 1)) | One marker, then 48 data and 16 local check stitches for a real date |
 | Right gold border, month m | (4160, 256 + 128(m − 1)) | 168 stitches |
 | Bottom gold border, day d | (192 + 128(d − 1), 1792) | 168 stitches |
 
 Each centre `(x, y)` owns `[x−64, x+64) × [y−64, y+64)`. All 372 calendar
-positions together occupy `[128, 4096) × [192, 1728)`. The pallu, outer
-rails, repeating ornament and weave texture carry no extra data. Ignore
-filenames, palette, fonts and neighboring panels. The source CSVs, generator,
-previews and other copies of the original are outside the reader's evidence.
+positions together occupy `[128, 4096) × [192, 1728)`. The top and bottom
+64-pixel trims have no samples. The day labels run at y = 128 and month
+labels at x = 64. The pallu occupies x = 4224–4991 with the title and
+credits above and below the ornament. Keep every 7 × 7 sample window,
+including its one-pixel quiet ring, free of decoration. Outside these
+windows the artwork must be independent of daily measurements. The
+legend, attribution and date labels are for people. Ignore filenames,
+palette, fonts and neighboring panels.
+
+### Orientation and reserved extension
+
+For layout 2 read eight anchors in the compass rosette, clockwise from
+north, in this absolute order. Require exactly `11010010` (hex `D2`).
+A broken or incorrect orientation mark invalidates the header.
+
+```text
+(64,88) (92,100) (104,128) (92,156) (64,168) (36,156) (24,128) (36,100)
+```
+
+Reserve the rail `[4992, 5120) × [192, 1728)` for a future reinforced
+extension. It contains twelve 128 × 128 slots centred at
+`(5056, 256 + 128(m − 1))`. In layout 2 protection `01` these slots are
+ornament only. A basic writer must place no further controls, facts or
+digests there or in the pallu. Readers ignore that rail. The combination
+of layout `02` and protection `02` is reserved for the first reinforced
+extension. Reject it until specified and supported. The pilot's separate
+W1 experiment is available only through its explicit layout 1 reader.
 
 ### One stitch
 
@@ -156,8 +236,12 @@ thread and `.` is background.
 ```
 
 The 13 thread pixels satisfy `max(abs(u), abs(v)) <= 2` and either
-`abs(u − v) <= 1` for zero or `abs(u + v) <= 1` for one. The windows have
-two solid tones. Their geometry alone identifies the bit. Reject a flat,
+`abs(u − v) <= 1` for zero or `abs(u + v) <= 1` for one. Use the exact
+RGB triples at `(−3,−3)` and `(0,0)` as background and thread. For channel
+differences thread minus background, require
+`abs(77 ΔR + 150 ΔG + 29 ΔB) >= 96 × 256`. Either polarity works.
+The reference colors are `#161834` and `#FFD681`. The slant alone gives
+the bit. Require zero mismatched pixels out of 49. Reject a flat,
 broken or ambiguous window instead of choosing the nearest bit. Check for a
 whole-tile erasure first. Decorative layers are drawn before the full windows
 are replaced. The windows never overlap.
@@ -191,18 +275,57 @@ centre are x = −63 through +62 and y = −49 through +48.
 Validate the header check before interpreting any other block. Byte offsets
 are zero-based. Hexadecimal byte strings below omit the `0x` prefix.
 
-| Bytes | Meaning | Allowed in version 1 |
+| Bytes | Meaning | Allowed in layout 2 |
 | --- | --- | --- |
 | 0–3 | Signature | `5A 41 52 49` (ASCII ZARI) |
-| 4 | Layout version | `01` |
-| 5 | Profile | `01` Surat weather or `02` manufacturing |
+| 4 | Layout version | `02` |
+| 5 | Profile and schema ID | `01` Surat weather or `02` manufacturing |
 | 6–7 | Gregorian year | Unsigned 1–9999 |
-| 8 | Origin | `01` synthetic |
+| 8 | Origin | `01` synthetic, `02` real, `03` custom |
 | 9 | Protection | `01` basic row and column controls |
 | 10 | Bits per petal | `0C` (12) |
-| 11–18 | Four two-byte field descriptors | North, east, south, west |
+| 11–12 | Requested latitude | Signed hundredths of a degree |
+| 13–14 | Requested longitude | Signed hundredths of a degree |
+| 15–16 | Target | Unsigned minutes after UTC midnight or local-date sentinel |
+| 17 | Site | `01` SURAT, `02` PLANT_A, `03` PLANT_B, `04` FACTORY |
+| 18 | Source set | `01` OPEN_METEO, gfs_global, era5 in this order, `02` SYNTHETIC, `03` CUSTOM |
 | 19–20 | Header check, outside H | CRC of bytes 0–18 |
 
+Byte 5 fixes all four fields, their order, units, decimal scales, bounds,
+storage offset and null convention. For profile `01` require exactly
+`08 45 1C 73 02 1C` at bytes 11–16, corresponding to +2117, +7283 and
+540 (21.17° N, 72.83° E, 09:00 UTC). Profile `02` has no geographic
+point or UTC instant. Require `80 00 80 00 FF FF` (−32768, −32768, 65535)
+for the local-date convention. Signed components use two's complement.
+These are the only valid combinations with the other IDs.
+
+| Series name | Profile | Origin | Site | Source set |
+| --- | --- | --- | --- | --- |
+| `surat` | 01 | 02 | 01 | 01 |
+| `plant-a` | 02 | 01 | 02 | 02 |
+| `plant-b` | 02 | 01 | 03 | 02 |
+| `synthetic-weather` | 01 | 01 | 01 | 02 |
+| `synthetic-factory` | 02 | 01 | 04 | 02 |
+| `custom-weather` | 01 | 03 | 01 | 03 |
+| `custom-factory` | 02 | 03 | 04 | 03 |
+
+The dictionary is closed. Series, site and source tokens are case
+sensitive and use 1–17 ASCII characters from `[A-Za-z0-9_-]`. Only the
+listed names are defined. No variable-length strings enter the header.
+The real source IDs describe requested models and the archive provider.
+Origin is a declaration, without authentication. Synthetic and custom
+examples make no claim of provider provenance.
+
+The encoder API is `zarisql.weave.render(profile, year, records, palette,
+series=...)`. Pass one listed series, one row per date as
+`(date, (north, east, south, west))`, and palette `lagoon` or `lac`.
+Use `None` for a source null. Omit `series` only for the synthetic pilot.
+
+#### Legacy layout 1
+
+Require version `01` at byte 4 and synthetic origin `01` at byte 8.
+It has no compass requirement. Bytes 11–18 must instead equal the four
+two-byte descriptors below, also the schemas implied by byte 5 in layout 2.
 A descriptor has a field ID and a unit/scale byte. The upper nibble gives
 the unit (1 degrees Celsius, 2 units, 3 minutes). Divide the signed or
 unsigned **source integer** by 10 raised to the lower nibble for display.
@@ -210,13 +333,12 @@ Use unscaled source integers for all sums.
 
 | Profile | North | East | South | West |
 | --- | --- | --- | --- | --- |
-| Weather | `01 11` 24 h | `02 11` 72 h | `03 11` 168 h | `04 11` ERA5-style |
+| Weather | `01 11` 24 h | `02 11` 72 h | `03 11` 168 h | `04 11` reference |
 | Manufacturing | `05 20` produced | `06 20` inspected | `07 20` rejected | `08 30` downtime |
 
 Reject unknown or inconsistent descriptors, order, flags, year, signature
 or version. A damaged header leaves the panel unidentified. Never infer a
-profile or year from the artwork.
-
+profile or year from the artwork, or fall back to another layout after an error.
 
 ### Day flowers
 
@@ -226,6 +348,9 @@ marker against the Gregorian date implied by H, m and d. For example,
 February 29 at (3776, 384) is a flower in 2024 and a diamond in 2025.
 February 30 at (3904, 384) is always a diamond. A real date with four
 source nulls still has a zero marker and a fully checked payload.
+A valid marker of the wrong kind or an unreadable padding marker is fatal.
+A broken real-day marker invalidates that flower. Only a uniform tile counts
+as a whole-day erasure.
 
 For a flower, the north petal's twelve anchors are the following offsets,
 read left to right on each line, starting at the tip.
@@ -291,8 +416,11 @@ gives `29B1`. Store the high byte first.
 Here m and d are one unsigned byte each. H excludes its own CRC. No
 check takes another block's measurements or check bytes as input. A
 failed flower check makes its measurements untrusted. A failed control
-check makes that control unavailable. A checksum can detect accidental
-damage but cannot authenticate a measurement or establish recovery.
+check makes that control unavailable. These checks detect accidental
+errors. CRC collisions, consistent rewrites of values and checks, and
+alterations outside sampled regions can pass. A checked border can still
+disagree with checked cells. No global fingerprint, repeated date values
+or side channel can be consulted to settle a disagreement.
 
 ### Removing a whole day
 
@@ -306,6 +434,47 @@ x = 128–255 and y = 192–319 inclusive. All four diagonal buds disappear
 with the flower. Neither axis's border is touched.
 
 ## Worked examples
+
+### Layout 2 reference vectors
+
+Weather code 0 means −100.0 °C, 1000 means 0.0 °C and 2000 means
+100.0 °C. Manufacturing zero is code 0. In either profile `FFF` is
+a source null. The following complete packets include their final two
+check bytes. The first line is the real panel. The others are synthetic
+[weather](../tests/vectors/visible/weather.csv) and
+[factory](../tests/vectors/visible/factory.csv) test inputs. A dash
+means a source null.
+
+| Series and date | Integer values N, E, S, W | P (hex) | CRC |
+| --- | --- | --- | --- |
+| surat 2025-01-01 | 309, 313, 323, 264 | `51 D5 21 52 B4 F0` | `60 2A` |
+| synthetic-weather 2032-02-01 | −1000, −1, 0, 1000 | `00 03 E7 3E 87 D0` | `12 C8` |
+| synthetic-weather 2032-02-02 | 0, 0, 0, 0 | `3E 83 E8 3E 83 E8` | `E8 C4` |
+| synthetic-weather 2032-02-03 | —, —, —, — | `FF FF FF FF FF FF` | `49 37` |
+| synthetic-weather 2032-02-04 | 302, 296, 256, 299 | `51 65 10 4E 85 13` | `13 27` |
+| synthetic-factory 2031-02-01 | 4094, 4094, 4094, 1440 | `FF EF FE FF E5 A0` | `79 DB` |
+| synthetic-factory 2031-02-02 | 0, 0, 0, 0 | `00 00 00 00 00 00` | `03 CA` |
+| synthetic-factory 2031-02-03 | —, —, —, — | `FF FF FF FF FF FF` | `2C 74` |
+| synthetic-factory 2031-02-04 | 120, 100, 10, 24 | `07 80 64 00 A0 18` | `55 1A` |
+
+In the two test calendars every other date uses its February 1 values.
+The [weather strip](../tests/vectors/visible/weather.png) and
+[factory strip](../tests/vectors/visible/factory.png) each contain eight
+128 × 128 crops in order from left to right. They show the compass, header,
+February 1–4, February 30 padding and January control. The factory control
+must yield three pairs of (126914, 31) followed by (44640, 31).
+These strips and CSVs are test inputs only. The real panel headers are
+also listed in the [comparison report](../artwork/phase02/verification.json).
+
+```text
+Surat    H + CRC   5a415249020107e902010c08451c73021c0101209d
+Weather  H + CRC   5a415249020107f001010c08451c73021c01024789
+Weather  Jan + CRC ffff86e8ffffffff0fc00000003e0000f231f0d160
+Factory  H + CRC   5a415249020207ef01010c80008000ffff04023fc5
+Factory  Jan + CRC 0001efc2f8000f7e17c0007bf0be00015cc1f0c769
+```
+
+### Pilot layout 1
 
 Each row shows four source integers in clockwise order, six packed bytes
 and the two local check bytes. A dash in the **values** column denotes a
@@ -349,10 +518,15 @@ a rotation, consults another panel or uses a filename to infer values.
 
 The JSON keys are as follows.
 
-- `header` gives the version, synthetic origin, protection, profile, year,
+- `header` gives the version, origin, protection, profile, year,
   bit width and four field descriptors in clockwise order. Each descriptor
   has a name, display unit and decimal scale exponent. For example, a
-  weather value of −3 with scale 1 represents −0.3 °C.
+  weather value of −3 with scale 1 represents −0.3 °C. Layout 2 adds
+  `series`, `location`, `sources`, `latitude_e2`, `longitude_e2`,
+  `valid_minute_utc` and `columns`. The three numerical location and
+  time attributes are JSON null for manufacturing. `columns` starts
+  with `date` and gives the four Phase 01 column names in petal order.
+  The existing `fields` descriptors retain the grid names in both layouts.
 - `rows` maps each checked ISO date to four integers or verified JSON
   nulls. There is no row for a non-date or an unreadable flower.
 - `evidence` maps every real date to four states in the same field order.
@@ -375,7 +549,7 @@ The JSON keys are as follows.
   The reader cannot establish which side caused the conflict. Only
   `status` equal to `ok` denotes a complete result.
 
-For example, the 2025 weather panel has `[null, 302, 339, 296]` for
+For example, the pilot's synthetic 2025 weather panel has `[null, 302, 339, 296]` for
 January 9 with evidence `["source_null", "value", "value", "value"]`.
 Erasing that tile removes the row and leaves four `erased` states.
 The reader does not estimate any missing measurement.

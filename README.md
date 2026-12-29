@@ -2,11 +2,27 @@
 
 ZariSQL explores which SQL results can still be proven when parts of a dataset are missing.
 
-**Phase 01 · Weather and manufacturing inputs.** The
-[input guide](docs/INPUTS.md) covers [archived Surat weather](data/phase01/tables/surat_gfs_era5_2025.csv)
-from [Open-Meteo](https://open-meteo.com/) and two [synthetic plants](data/phase01/reports/factory_metrics.csv).
-See the [data credits](data/README.md) and [verification log](docs/STATUS.md).
-The [recovery engine](docs/CORE.md) still runs on plain integer grids.
+## Phase 02 · Read a year from visible stitches
+
+Download a **5120 × 1920** original and open it at full size. Find the month
+on the left and the day across the top. Each flower holds four fields.
+Its diagonal buds check that day's values. Gold borders hold each field's
+sum and count by month and by day of the month.
+
+| 2025 original PNG | North → east → south → west |
+| --- | --- |
+| [Surat weather](artwork/phase02/surat-2025.png?raw=1) | 24 h, 72 h and 168 h forecasts, then ERA5 reanalysis at 09:00 UTC |
+| [Synthetic plant A](artwork/phase02/plant-a-2025.png?raw=1) | Produced, inspected, rejected, downtime in minutes |
+| [Synthetic plant B](artwork/phase02/plant-b-2025.png?raw=1) | Same fields for a different fictional plant |
+
+[![Read the four petals and stitch directions on January 1 in Surat](artwork/phase02/locator.png)](docs/FORMAT.md#day-flowers)
+
+[Weather data by Open-Meteo.com](https://open-meteo.com/), NOAA NCEP and
+Copernicus C3S / ECMWF under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+We selected one hour, rounded to tenths and drew the results.
+See the [data credits](data/README.md), [Phase 01 inputs](docs/INPUTS.md),
+[visible format](docs/FORMAT.md) and [verification log](docs/STATUS.md).
+The [recovery engine](docs/CORE.md) runs on plain integer grids.
 
 ## Synthetic pilot
 
@@ -110,6 +126,26 @@ python -B -m tools.phase01 --synthetic --out build/synthetic
 
 The [separate acquisition command](docs/INPUTS.md#optional-acquisition)
 is the only Phase 01 command that requests weather from the provider.
+
+### Rebuild and read Phase 02 offline
+
+With the locked setup, run from the checkout. The builder checks the
+three bundled tables, draws each panel and compares the original and a
+fresh PNG rebuilt from RGB pixels against the dates, values, nulls and
+independently grouped controls. Rerun it to verify an identical directory.
+
+```sh
+python -B -m tools.phase02 --out build/phase02
+python -B -m zarisql.decode build/phase02/surat-2025.png > build/surat.json
+python -B -m zarisql.decode build/phase02/plant-a-2025.png > build/plant-a.json
+python -B -m zarisql.decode build/phase02/plant-b-2025.png > build/plant-b.json
+python -B -m pytest -q -p no:cacheprovider -W error tests/test_visible_format.py
+```
+
+The reader needs only one original PNG. Its [JSON contract](docs/FORMAT.md#reader-output)
+distinguishes verified nulls, unreadable measurements and whole-tile losses.
+The [saved measurements](artwork/phase02/verification.json) describe the
+three published panels. The locator is a reading guide only.
 
 ### Pilot replay on Linux
 
