@@ -1,0 +1,5 @@
+date,units_produced,units_inspected,units_rejected,downtime_minutes
+2031-02-01,4094,4094,4094,1440
+2031-02-02,0,0,0,0
+2031-02-03,,,,
+2031-02-04,120,100,10,24

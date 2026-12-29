@@ -10,8 +10,9 @@ archive-derived weather series and two fictional factory series for 2025.
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See
 [Open-Meteo's attribution and sources](https://open-meteo.com/en/licence).
 This credit covers the [monthly snapshot](snapshots/surat-2025.json.gz),
-its derivatives named `surat_gfs_era5_2025` and the corresponding
-[analysis](phase01/reports/weather_metrics.csv).
+its derivatives named `surat_gfs_era5_2025`, the corresponding
+[analysis](phase01/reports/weather_metrics.csv), the [Surat panel](../artwork/phase02/surat-2025.png)
+and its [January 1 diagram](../artwork/phase02/locator.png).
 
 - NOAA National Centers for Environmental Prediction,
   [Global Forecast System](https://www.nco.ncep.noaa.gov/pmb/products/gfs/),
@@ -26,7 +27,9 @@ its derivatives named `surat_gfs_era5_2025` and the corresponding
 ZariSQL wrapped and compressed the monthly responses, selected 09:00 UTC,
 joined the values to calendar dates, converted temperatures to integer
 tenths of a degree Celsius, exported CSV and Parquet and calculated errors
-against ERA5 reanalysis. The [manifest](phase01/manifest.json) records the
+against ERA5 reanalysis. The panel draws those daily integers as stitches.
+The diagram magnifies the first day and shows how to read it.
+The [manifest](phase01/manifest.json) records the
 requests, dates, grids and checksums. Preserve the attribution, licence
 link and change notice when reusing the weather data. No endorsement is
 implied.

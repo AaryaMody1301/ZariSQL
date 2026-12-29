@@ -130,7 +130,10 @@ _MASKS = tuple(
 def bit(pixels, x: int, y: int) -> int:
     tones = pixels[x - 3, y - 3], pixels[x, y]
     slope = int(pixels[x + 2, y - 2] == tones[1])
-    if tones[0] == tones[1] or any(
+    # Direction alone carries the bit. Reject nearly invisible two-tone masks.
+    (r, g, b), (u, v, w) = tones
+    contrast = abs(77 * (r - u) + 150 * (g - v) + 29 * (b - w))
+    if contrast < 96 * 256 or any(
         pixels[x + u, y + v] != tones[t] for u, v, t in _MASKS[slope]
     ):
         raise DecodeError("invalid_symbol", f"broken stitch at ({x}, {y})")

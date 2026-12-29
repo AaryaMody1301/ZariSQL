@@ -9,6 +9,8 @@ from .pixels import BORDER, MAX_BYTES, DecodeError, checked, load_panel
 def read_panel(source):
     raw = source.read(MAX_BYTES + 1)
     result = read_basic(BytesIO(raw))
+    if result["header"]["version"] != 1:
+        raise DecodeError("invalid_header", "W1 is a pilot-only experiment")
     result["weighted"] = {}
     with load_panel(BytesIO(raw)) as image:
         pixels = image.load()

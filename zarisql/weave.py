@@ -1,4 +1,4 @@
-"""Place visible stitch payloads on the Day 2 textile."""
+"""Weave pilot examples or render an explicit layout 2 series."""
 
 import argparse
 import csv
@@ -10,6 +10,7 @@ from PIL import Image
 
 from .contract import FACTORY, WEATHER, Record, Slot, build_grid, controls
 from .datasets import read_records
+from .legend import decorate
 from .stitches import border_bytes, day_bytes, header
 from .textile import SILK, cloth
 
@@ -25,6 +26,16 @@ def _turns(points):
         points = [(-y, x) for x, y in points]
 
 
+COMPASS = [
+    (0, -40),
+    (28, -28),
+    (40, 0),
+    (28, 28),
+    (0, 40),
+    (-28, 28),
+    (-40, 0),
+    (-28, -28),
+]
 PETAL = [
     (x, -49 + 7 * row)
     for row, n in enumerate((1, 2, 3, 3, 2, 1))
@@ -59,11 +70,16 @@ def _sew(image, x, y, anchors, packet):
 
 
 def render(
-    profile: str, year: int, records: Iterable[Record], palette: str
+    profile: str,
+    year: int,
+    records: Iterable[Record],
+    palette: str,
+    *,
+    series: str | None = None,
 ) -> Image.Image:
-    """Validate a synthetic profile-year and weave its full-resolution RGB panel."""
+    """Omit series only for the synthetic layout 1 pilot."""
+    meta = header(profile, year, series=series)
     grid = build_grid(profile, year, records)
-    meta = header(profile, year)
     padding = {
         (m, d)
         for m, row in enumerate(grid)
@@ -71,13 +87,18 @@ def render(
         if cell is Slot.NON_DATE
     }
     image = cloth(palette, padding)
+    if series is not None:
+        decorate(image, series, year, palette)
+        _sew(image, 64, 128, COMPASS, b"\xd2")
     for m, row in enumerate(grid):
         y = ORIGIN[1] + PITCH * m
         for d, cell in enumerate(row):
             x = ORIGIN[0] + PITCH * d
             image.paste(STITCHES[int(cell is Slot.NON_DATE)], (x - 3, y - 3))
             if cell is not Slot.NON_DATE:
-                packet = day_bytes(profile, date(year, m + 1, d + 1), cell)
+                packet = day_bytes(
+                    profile, date(year, m + 1, d + 1), cell, series=series
+                )
                 _sew(image, x, y, MOTIF, packet)
 
     for (axis, index), pairs in controls(grid).items():
