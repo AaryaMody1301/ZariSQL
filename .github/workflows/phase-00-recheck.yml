@@ -1,0 +1,62 @@
+name: Phase 00 offline verification
+on:
+  push:
+    branches: [codex/phase-00-core-revalidation]
+    paths: [.github/workflows/phase-00-recheck.yml]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PYTHONHASHSEED: "0"
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Fetch the public revision and hash-locked wheels
+        run: |
+          git init
+          git fetch --depth=1 https://github.com/AaryaMody1301/ZariSQL.git 8474b3144691afdb96d5830668b63eb99598d49a
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "8474b3144691afdb96d5830668b63eb99598d49a"
+          python3.12 -m venv .venv
+          . .venv/bin/activate
+          python -m pip download --require-hashes -r requirements-dev.txt -d .venv/wheels
+          python -m pip install --no-index --find-links=.venv/wheels --require-hashes -r requirements-dev.txt
+          python -m pip check
+      - name: Check both examples, lint and formatting
+        run: |
+          . .venv/bin/activate
+          python -B -S -m tools.smoke
+          python -B -m zarisql validate
+          python -m ruff check --no-cache .
+          python -m ruff format --no-cache --check .
+      - name: Run the offline suite and replay the synthetic pilot
+        env:
+          PIP_NO_INDEX: "1"
+        run: |
+          . .venv/bin/activate
+          set -euo pipefail
+          offline() {
+            if command -v strace >/dev/null; then
+              strace -f -qq -yy -e trace=network -e signal=none -o "$RUNNER_TEMP/network.log" "$@"
+              if grep -v sendfile "$RUNNER_TEMP/network.log" >&2; then exit 1; fi
+              wc -l "$RUNNER_TEMP/network.log" >&2
+            else
+              "$@"
+            fi
+          }
+          offline python -B -m tools.baseline HEAD | tee "$RUNNER_TEMP/review.json"
+          offline python -B -m tools.day05 > "$RUNNER_TEMP/pilot.json"
+          python - "$RUNNER_TEMP/pilot.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          def normalized(path):
+              report = json.loads(Path(path).read_text(encoding="utf-8"))
+              print(report.pop("python"), report["replay"], len(report["answers"]))
+              for calendar in report["measurements"]:
+                  for item in calendar["formats"]:
+                      del item["encode_ms"], item["decode_ms"]
+              return json.dumps(report, sort_keys=True)
+          assert normalized("docs/day-05.json") == normalized(sys.argv[1])
+          PY
