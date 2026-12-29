@@ -1,0 +1,207 @@
+{
+  "packages": {
+    "Pillow": "13.0.0",
+    "pytest": "9.2.0",
+    "coverage": "7.18.1",
+    "DuckDB": "2.0.1",
+    "pyarrow": "27.0.0"
+  },
+  "fixtures": {
+    "synthetic_controls.csv": {
+      "columns": [
+        "profile",
+        "year",
+        "field",
+        "axis",
+        "index",
+        "sum",
+        "non_null_count"
+      ],
+      "rows": 704,
+      "empty_fields": 0,
+      "bytes": 36888
+    },
+    "synthetic_manufacturing_2024.csv": {
+      "columns": [
+        "date",
+        "units_produced",
+        "units_inspected",
+        "units_rejected",
+        "downtime_minutes"
+      ],
+      "rows": 366,
+      "empty_fields": 4,
+      "bytes": 9478
+    },
+    "synthetic_manufacturing_2025.csv": {
+      "columns": [
+        "date",
+        "units_produced",
+        "units_inspected",
+        "units_rejected",
+        "downtime_minutes"
+      ],
+      "rows": 365,
+      "empty_fields": 4,
+      "bytes": 9450
+    },
+    "synthetic_surat_weather_2024.csv": {
+      "columns": [
+        "date",
+        "forecast_24h_tenths_c",
+        "forecast_72h_tenths_c",
+        "forecast_168h_tenths_c",
+        "era5_tenths_c"
+      ],
+      "rows": 366,
+      "empty_fields": 4,
+      "bytes": 9956
+    },
+    "synthetic_surat_weather_2025.csv": {
+      "columns": [
+        "date",
+        "forecast_24h_tenths_c",
+        "forecast_72h_tenths_c",
+        "forecast_168h_tenths_c",
+        "era5_tenths_c"
+      ],
+      "rows": 365,
+      "empty_fields": 4,
+      "bytes": 9929
+    }
+  },
+  "base": {
+    "commit": "849e8395e93c8a5b442d6d346f69d7086d81f318",
+    "host": [
+      "Linux",
+      "x86_64",
+      "3.12.14"
+    ],
+    "python_source": {
+      "zarisql": {
+        "files": 19,
+        "lines": 2225,
+        "bytes": 81643
+      },
+      "tools": {
+        "files": 17,
+        "lines": 2220,
+        "bytes": 79064
+      },
+      "tests": {
+        "files": 25,
+        "lines": 2879,
+        "bytes": 105679
+      }
+    },
+    "build_ms": [
+      6531.23,
+      6030.488,
+      5356.761
+    ],
+    "median_build_ms": 6030.488,
+    "pytest": {
+      "tests": 310,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "passed": 310
+    },
+    "coverage_zarisql_parent_only": {
+      "covered_lines": 1209,
+      "num_statements": 1314,
+      "covered_branches": 490,
+      "num_branches": 546
+    }
+  },
+  "recheck": {
+    "commit": "8474b3144691afdb96d5830668b63eb99598d49a",
+    "host": [
+      "Linux",
+      "x86_64",
+      "3.12.3"
+    ],
+    "python_source": {
+      "zarisql": {
+        "files": 19,
+        "lines": 2293,
+        "bytes": 84781
+      },
+      "tools": {
+        "files": 17,
+        "lines": 2220,
+        "bytes": 79064
+      },
+      "tests": {
+        "files": 25,
+        "lines": 3013,
+        "bytes": 111138
+      }
+    },
+    "build_ms": [
+      2182.925,
+      2128.607,
+      2165.168
+    ],
+    "median_build_ms": 2165.168,
+    "pytest": {
+      "tests": 318,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "passed": 318
+    },
+    "coverage_zarisql_parent_only": {
+      "covered_lines": 1251,
+      "num_statements": 1356,
+      "covered_branches": 512,
+      "num_branches": 568
+    }
+  },
+  "verification": {
+    "run": "https://github.com/AaryaMody1301/ZariSQL/actions/runs/52465872296",
+    "job_id": 162305608411,
+    "trace_lines": {
+      "baseline_sendfile": 4952,
+      "pilot_sendfile": 8405,
+      "other_network_calls": 0
+    },
+    "compared_to": "docs/day-05.json",
+    "excluded": [
+      "python",
+      "measurements[].formats[].encode_ms",
+      "measurements[].formats[].decode_ms"
+    ],
+    "replay": {
+      "blind_seed": 310742,
+      "blind_calendars": 12,
+      "one_field_edits": 2,
+      "matched_day04_panels": 8,
+      "blind_fields": 17544,
+      "blind_control_pairs": 2064,
+      "blind_mismatches": 0,
+      "without_png": {
+        "months": {
+          "trials": 48,
+          "recovered": 5848,
+          "source_nulls": 16,
+          "unresolved": 0,
+          "inconsistent": 0,
+          "silent_wrong": 0
+        },
+        "dates": {
+          "trials": 1462,
+          "recovered": 5848,
+          "source_nulls": 16,
+          "unresolved": 0,
+          "inconsistent": 0,
+          "silent_wrong": 0
+        }
+      },
+      "july_fields_recovered": 496,
+      "identical_pixels": true
+    },
+    "answer_count": 15,
+    "format_count": 12
+  }
+}
