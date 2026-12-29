@@ -1,11 +1,13 @@
 """Two invented same-day cohorts. Recovery never receives the recipe."""
 
+import json
+import subprocess
+import sys
 from datetime import date, timedelta
+from pathlib import Path
 from random import Random
 
 from zarisql.contract import FACTORY, build_grid, controls
-from zarisql.core import Gap
-from zarisql.repair import recover_fields
 
 
 def generate(recipe):
@@ -20,7 +22,7 @@ def generate(recipe):
         or not isinstance(recipe.get("cohort"), str)
         or not recipe["cohort"].strip()
     ):
-        raise ValueError("expected a synthetic 2025 paired-plants-v1 recipe and cohort")
+        raise ValueError("expected a supported synthetic 2025 recipe and cohort")
     rng = Random(recipe["seed"])
     a, b = [], []
     for i in range(365):
@@ -65,25 +67,34 @@ def erasure_demo(records):
     groups = controls(build_grid(FACTORY, 2025, records))
     del groups["year", 0]
     hidden = (date(2025, 1, 2), date(2025, 3, 15))
-    masked = {d: (Gap.ERASED,) * 4 if d in hidden else row for d, row in records}
-    solved = recover_fields(FACTORY, masked, groups)
-    truth = dict(records)
-    evidence = {}
-    for day in hidden:
-        fields = solved[day]
-        if not all(f.state == "recovered" and f.trace for f in fields):
-            raise ValueError("factory erasure did not have a supported solution")
-        values = tuple(f.value for f in fields)
-        if values != truth[day]:
+    # A null row means erasure. Source nulls stay inside a four-element row.
+    payload = [
+        {str(d): None if d in hidden else row for d, row in records},
+        [[axis, i, pairs] for (axis, i), pairs in groups.items()],
+    ]
+    worker = Path(__file__).resolve().with_name("plant_worker.py")
+    try:
+        result = subprocess.run(
+            [sys.executable, "-I", "-S", "-B", str(worker)],
+            input=json.dumps(payload),
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=15,
+        )
+    except subprocess.CalledProcessError as exc:
+        raise ValueError(f"factory recovery failed: {exc.stderr.strip()}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("factory recovery timed out") from exc
+
+    evidence = json.loads(result.stdout)
+    truth = {str(d): row for d, row in records if d in hidden}
+    if evidence.keys() != truth.keys():
+        raise ValueError("factory repair dates differ from erased dates")
+    for day, proof in evidence.items():
+        proof["recovered"] = tuple(proof["recovered"])
+        if proof["recovered"] != truth[day]:
             raise ValueError("factory repair differs from withheld day")
-        evidence[day.isoformat()] = {
-            "recovered": values,
-            "residuals": {
-                f"{axis}/{n}": [
-                    next(t.ordinary for t in f.trace if t.group == (axis, n))
-                    for f in fields
-                ]
-                for axis, n in fields[0].controls
-            },
-        }
+        for key, pairs in proof["residuals"].items():
+            proof["residuals"][key] = list(map(tuple, pairs))
     return evidence

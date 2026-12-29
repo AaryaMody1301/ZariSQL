@@ -17,7 +17,6 @@ import pytest
 from tools import phase01, plants
 from tools.input_metrics import factory_metrics
 from zarisql.contract import FACTORY, WEATHER, build_grid
-from zarisql.core import Gap
 
 SNAPSHOT = phase01.DATA / "snapshots/surat-2025.json.gz"
 SAVED = phase01.DATA / "phase01"
@@ -68,6 +67,42 @@ def test_snapshot_target_values_against_both_exports_by_key():
     ]
 
 
+def test_incomplete_snapshot_preserves_the_calendar_and_reports_real_overlap(tmp_path):
+    with gzip.open(SNAPSHOT) as f:
+        items = json.load(f)
+    gfs, era5 = (item["response"]["hourly"] for item in items[:2])
+    i = gfs["time"].index("2025-01-01T09:00")
+    gfs["temperature_2m_previous_day1"][i] = 0
+    gfs["temperature_2m_previous_day3"][i] = None
+    j = era5["time"].index("2025-01-02T09:00")
+    for column in era5.values():
+        column.pop(j)
+    snapshot = tmp_path / "gaps.gz"
+    snapshot.write_bytes(gzip.compress(json.dumps(items[::-1]).encode()))
+    files = phase01.build(snapshot)
+    name = "surat_gfs_era5_2025"
+    rows = list(csv.reader(files[f"tables/{name}.csv"].decode().splitlines()))
+    assert len(rows) == 366  # Header plus every real day.
+    assert rows[1][:3] == ["2025-01-01", "0", ""]
+    assert rows[2][-1] == ""
+    coverage = json.loads(files["reports/coverage.json"])[name]
+    assert coverage["missing_date_field_reason"] == [
+        ["2025-01-01", "forecast_72h", "source_null"],
+        ["2025-01-02", "reference", "missing_target_hour"],
+    ]
+    assert coverage["paired_days_by_lead_hours"] == {"24": 364, "72": 363, "168": 364}
+    assert coverage["common_days"] == 363
+    metrics = csv.DictReader(files["reports/weather_metrics.csv"].decode().splitlines())
+    assert [int(m["pairs"]) for m in metrics if m["period"] == "year"] == [
+        363,
+        363,
+        363,
+        364,
+        363,
+        364,
+    ]
+
+
 def test_factory_two_patterns_equal_totals_and_incomplete_march():
     a, b = (read_table(f"synthetic_factory_{name}_2025") for name in "ab")
     assert [v[2] for _, v in a[:2]] == [10, 0]
@@ -107,11 +142,27 @@ def test_erasure_repair_boundary_only_gets_masked_values_and_retained_groups(
     tmp_path,
 ):
     records = read_table("synthetic_factory_a_2025")
-    original = plants.recover_fields
+    original_run = subprocess.run
+    calls = []
 
-    def checked(profile, cells, groups):
-        assert profile == FACTORY and len(groups) == 43
-        assert cells[date(2025, 1, 2)] == cells[date(2025, 3, 15)] == (Gap.ERASED,) * 4
+    def checked(command, **kwargs):
+        assert command[1:4] == ["-I", "-S", "-B"]
+        assert command[4].endswith("plant_worker.py")
+        assert len(command) == 5
+        rows, groups = json.loads(kwargs["input"])
+        assert rows == {
+            str(day): None
+            if day in (date(2025, 1, 2), date(2025, 3, 15))
+            else list(row)
+            for day, row in records
+        }
+        assert len(groups) == 43
+        assert {tuple(group[:2]) for group in groups} == {
+            (axis, i)
+            for axis, count in (("month", 12), ("day", 31))
+            for i in range(1, count + 1)
+        }
+        calls.append(command)
         # Repeat the same deductions in a fresh interpreter. Import the
         # adapter first, then block file opens before receiving any evidence.
         program = """
@@ -133,32 +184,69 @@ answers = recover_fields("manufacturing", masked, controls)
 print(json.dumps({str(d): [f.value for f in row] for d, row in answers.items()
                   if masked[d][0] is Gap.ERASED}))
 """
-        payload = [
-            {str(d): None if row[0] is Gap.ERASED else row for d, row in cells.items()},
-            [[axis, i, pairs] for (axis, i), pairs in groups.items()],
-        ]
-        run = subprocess.run(
+        run = original_run(
             [sys.executable, "-I", "-S", "-B", "-c", program, str(phase01.DATA.parent)],
             cwd=tmp_path,
-            input=json.dumps(payload),
+            input=kwargs["input"],
             text=True,
             capture_output=True,
             check=True,
             timeout=15,
         )
-        solved = original(profile, cells, groups)
+        solved = original_run(command, **kwargs)
+        assert solved.returncode == 0, solved.stderr
         assert json.loads(run.stdout) == {
-            str(d): [f.value for f in row]
-            for d, row in solved.items()
-            if cells[d][0] is Gap.ERASED
+            day: proof["recovered"] for day, proof in json.loads(solved.stdout).items()
         }
         return solved
 
-    monkeypatch.setattr(plants, "recover_fields", checked)
+    monkeypatch.setattr(subprocess, "run", checked)
     proof = plants.erasure_demo(records)
+    assert len(calls) == 1
     assert proof["2025-01-02"]["recovered"] == (950, 900, 0, 33)
     assert proof["2025-03-15"]["recovered"] == (1970, None, 19, 25)
     assert proof["2025-03-15"]["residuals"]["column/15"][1] == (0, 0)
+
+
+def test_recovery_worker_cannot_read_generator_provenance(tmp_path):
+    # Probe the actual worker at the solver boundary in a disposable interpreter.
+    program = """
+import sys
+from datetime import date
+sys.path.insert(0, sys.argv[1])
+from tools import plant_worker
+from zarisql import repair
+from zarisql.core import Gap
+def probe(profile, cells, groups):
+    assert profile == "manufacturing"
+    assert cells[date(2025, 1, 2)] == (Gap.ERASED,) * 4
+    assert "tools.plants" not in sys.modules and "tools.phase01" not in sys.modules
+    try:
+        open(sys.argv[2], "rb").close()
+    except PermissionError:
+        sys.exit(0)
+    raise AssertionError("worker opened provenance")
+repair.recover_fields = probe
+plant_worker.main()
+raise AssertionError("probe did not run")
+"""
+    subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-S",
+            "-B",
+            "-c",
+            program,
+            str(phase01.DATA.parent),
+            str(phase01.RECIPE),
+        ],
+        input='[{"2025-01-02": null}, []]',
+        text=True,
+        cwd=tmp_path,
+        check=True,
+        timeout=15,
+    )
 
 
 @pytest.mark.parametrize("profile", [WEATHER, FACTORY])
