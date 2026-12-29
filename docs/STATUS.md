@@ -4,7 +4,9 @@
 passed 310 offline tests. See [data credits](../data/README.md),
 [Open-Meteo](https://open-meteo.com/), the [input guide](INPUTS.md) and
 the [Phase 00 acceptance criteria](#frozen-v1-acceptance-table).
-Earlier sections record the state at each historical checkpoint.
+The [Phase 00 recheck](#phase-00-recheck-after-go) passed 318 offline
+tests on top of this revision. Earlier sections record the state at each
+historical checkpoint.
 
 ## Historical pilot checkpoints
 
@@ -836,3 +838,129 @@ Additional spend was ₹0.
 
 The next safe step is `Phase_02_Visible_Format.txt`. The pilot images
 remain synthetic. No new image format, deployment or release was made.
+
+## Phase 00 recheck after GO
+
+The owner selected Phase 00 again after the [core GO](FEASIBILITY.md).
+The starting point on `main` was `849e8395e93c8a5b442d6d346f69d7086d81f318`.
+It already contained [Phase 00](https://github.com/AaryaMody1301/ZariSQL/pull/6)
+and [Phase 01](https://github.com/AaryaMody1301/ZariSQL/pull/7). This follow-up
+keeps the [five pilot checkpoints](#historical-pilot-checkpoints),
+[decision log](#decision-log), [v1 plan](#v1-plan) and
+[frozen acceptance table](#frozen-v1-acceptance-table) in place.
+The measured implementation on `codex/phase-00-core-revalidation` is
+`8474b3144691afdb96d5830668b63eb99598d49a`. Compare it with
+`git diff --stat 849e839 8474b31`. At the PR tip use `git diff --stat 849e839 HEAD`
+to include documentation and measurements.
+
+### What changed in recovery
+
+- In the [three-erasure test](../tests/test_adapter_parity.py), the
+  first round recovers June 11 and July 10 provisionally. In the next
+  round, June 10 would have to be both 305 and 316 tenths of a degree.
+  The solver already withheld the answers, but it dropped one supporting
+  residual and replaced another with zero. It now retains all four
+  residuals, including the earlier 338 and 324. The new [portable
+  case](../tests/vectors/inputs.json) exercises this in both input orders.
+  [Numeric regressions](../tests/test_core.py) cover W1 and a component
+  whose totals disagree after an earlier repair.
+- With column 10 intact, the donor border gives 3,760 across 12 values
+  while the flowers give 3,749 across 12. The reader flagged this
+  disagreement, but the adapter dropped it. The [report](FORMAT.md#reader-output)
+  now preserves the checked pairs for comparison against intact cells
+  only. Both paths report a residual of (11, 0) and withhold repairs
+  in the disputed field. The [core guide](CORE.md) covers older reports.
+  The PNG layout and checks are unchanged.
+- Four initial trace checks and two adapter checks exposed these problems.
+  After the adapter fix, an existing SQL test caught a lookup for an
+  omitted border. The query now reports `INVALID` without citing that
+  absent group. All 12 focused border and mismatch checks then passed.
+  All 208 pilot tests and their original evidence files remain unchanged.
+
+### Measured results
+
+**PASS.** The [saved measurements](phase-00-recheck.json) record both
+runs. The base ran in Cloud on Linux x86-64 with Python 3.12.14. After
+a Cloud session limit interrupted the local follow-up, the
+[GitHub Actions job](https://github.com/AaryaMody1301/ZariSQL/actions/runs/52465872296)
+checked out `8474b31` on Ubuntu 24.04 with Python 3.12.3 and the same
+locked packages. The [exact job commands](https://github.com/AaryaMody1301/ZariSQL/blob/2bf6f074fd537e66de6c7e46f9855410c1d4d635/.github/workflows/phase-00-recheck.yml)
+remain in history. The temporary workflow was removed after the run.
+The two machines and tracing conditions differ, so the build
+times cannot establish a speed change.
+
+| Measure | Base `849e839` | Recheck `8474b31` |
+| --- | ---: | ---: |
+| Python files across package, tools and tests | 61 | 61 |
+| Physical lines | 7,324 | 7,526 |
+| Source bytes | 266,386 | 274,983 |
+| Median fixture build over three runs | 6,030.488 ms | 2,165.168 ms |
+| Tests passed / failed / skipped | 310 / 0 / 0 | 318 / 0 / 0 |
+| Parent-process statements in `zarisql` | 1,209 / 1,314 | 1,251 / 1,356 |
+| Parent-process branches in `zarisql` | 490 / 546 | 512 / 568 |
+
+Both builds reproduced all five pilot CSVs and six top-level PNGs.
+The synthetic weather and manufacturing calendars still cover 1,462
+dates across 2024 and 2025 with 16 source nulls and 704 control pairs.
+The two smoke examples recovered 375 cents and `(51, 50, 3, None)`.
+The [isolation tests](../tests/test_core_isolation.py) passed for both
+the source and the dependency-free wheel. Dependency, lint and format
+checks passed. The traces contained 4,952 `sendfile` entries for the
+measurement run and 8,405 for the pilot, with no socket activity.
+
+The replay matched [Day 5](day-05.json) except for the Python patch
+version and elapsed times. All 15 SQL answers and all 12 format comparisons
+held. The 12 blind calendars matched 17,544 fields and 2,064 control pairs.
+Each numeric trial series recovered 5,848 fields with zero wrong repairs.
+All 496 erased July fields were recovered. The four-hole panels still
+had identical pixels. Both completions averaged 32 °C, but only one
+reached 34 °C. The factory July rate remained 487 / 38,276.
+
+### Reproduce the offline checks
+
+Use the [locked Linux setup](../README.md#reproducible-setup), including
+`libseccomp.so.2`. Wheel acquisition is a separate setup step. Run the
+following from a checkout containing both revisions, with `strace` available.
+The [baseline runner](../tools/baseline.py) builds three sets of fixtures
+per revision, checks every output byte and runs the complete suite under
+coverage with warnings treated as errors. The archive keeps the pilot
+replay separate from the working tree.
+
+```sh
+export TMPDIR=/workspace/scratch/phase00-review
+mkdir -p "$TMPDIR" "$TMPDIR/clean"
+export PYTHONHASHSEED=0 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INDEX=1
+python -m pip check
+python -B -m tools.baseline 849e839 > "$TMPDIR/base.json"
+git archive 8474b31 | tar -xf - -C "$TMPDIR/clean"
+python -B -S -m tools.smoke
+python -B -m zarisql validate
+python -m ruff check --no-cache .
+python -m ruff format --no-cache --check .
+git diff --check 849e839 HEAD
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/tests.trace" python -B -m tools.baseline 8474b31 > "$TMPDIR/review.json"
+cd "$TMPDIR/clean"
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/pilot.trace" python -B -m tools.day05 > "$TMPDIR/pilot.json"
+test "$(grep -vh sendfile "$TMPDIR"/{tests,pilot}.trace | wc -l)" = 0
+python - "$TMPDIR/pilot.json" <<'PY'
+import json, sys
+from pathlib import Path
+
+def normalized(path):
+    report = json.loads(Path(path).read_text(encoding="utf-8"))
+    print(report.pop("python"), report["replay"], len(report["answers"]))
+    for calendar in report["measurements"]:
+        for item in calendar["formats"]:
+            del item["encode_ms"], item["decode_ms"]
+    return json.dumps(report, sort_keys=True)
+
+assert normalized("docs/day-05.json") == normalized(sys.argv[1])
+PY
+```
+
+Native Windows execution remains unverified. No live retrieval ran.
+The pilot uses synthetic weather. The separate [Phase 01 coverage
+record](#phase-01-weather-and-manufacturing) is unchanged. Additional
+spend was ₹0. The Phase 00 handoff is
+`Phase_01_Weather_and_Manufacturing.txt`, already present through PR #7.
+This follow-up stops at Phase 00.

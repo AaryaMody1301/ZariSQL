@@ -368,8 +368,12 @@ The JSON keys are as follows.
   source controls. Equality with a partial sum is never required.
 - `issues` lists the affected ISO date or control group, a code and a
   diagnostic. A disagreement between a checked border and intact cells
-  gives `control_mismatch`. The reader cannot establish which side caused
-  the conflict. Only `status` equal to `ok` denotes a complete result.
+  gives `control_mismatch`. The reader keeps that group's four checked
+  `[sum, count]` pairs in the issue's `pairs` field and omits the group
+  from `controls`. This lets the adapter reproduce the conflict against
+  intact rows. Failed checks and malformed blocks supply no pairs.
+  The reader cannot establish which side caused the conflict. Only
+  `status` equal to `ok` denotes a complete result.
 
 For example, the 2025 weather panel has `[null, 302, 339, 296]` for
 January 9 with evidence `["source_null", "value", "value", "value"]`.

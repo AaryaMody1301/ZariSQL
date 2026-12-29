@@ -70,6 +70,18 @@ contradictions. The engine makes no general feasibility or uniqueness claim.
 | `step`, `controls` | Deductions start at round 1 and include earlier supporting groups. Unresolved cells list surviving axes in row, column order. |
 | `trace`, `reason` | Local residual pairs, including W1 when available, and a reason for uncertainty or contradiction. A non-integer control can fail before a residual exists. |
 
+For a contradiction after several rounds, the trace includes each supporting
+control's residual **at the time it supplied a deduction**. A later check
+of that control can have zero left. The conflicting controls show the
+remainders at the time of failure. Both kinds appear in control order.
+
+In the [portable case](../tests/vectors/inputs.json) `late_disagreement`,
+column 11 first supplies 338 and row 7 supplies 324. At (6, 10), row 6
+then requires 643 − 338 = 305 while column 10 requires 640 − 324 = 316.
+The engine retains all four residuals and withholds all three erased
+values in that field. The [adapter test](../tests/test_adapter_parity.py)
+repeats this example with a masked table and visible pixels.
+
 ## Boundaries
 
 - [The calendar adapter](../zarisql/repair.py) converts a typed masked date
@@ -81,6 +93,12 @@ contradictions. The engine makes no general feasibility or uniqueness claim.
   It requires every real date and checks the per-field evidence against
   the visible rows. W1 needs the separate [W1 reader](../zarisql/weighted.py)
   and explicit `version="W1"`. The reader never imports the solver.
+- When a checked border disagrees with a fully visible group, the adapter
+  uses the disputed pairs only to check that group. A duplicate, a group
+  with any gaps or an alleged mismatch that actually agrees is invalid
+  input. Earlier reports can lack the pairs. In that case the adapter
+  withholds all fields in the disputed group and all repairs on the panel.
+  Decode the PNG again for field-level evidence.
 - Both adapters return the same `CalendarEvidence`. Each grid in
   `.fields` has its own scale and limits. `.recover()` solves the fields
   and checks known factory counts in order. A violation withdraws

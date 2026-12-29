@@ -75,13 +75,14 @@ def _flower(image, pixels, x, y, header, profile, day):
     return list(values)
 
 
-def _control(body: bytes, profile: str, group: list) -> list:
-    """Check padding, ranges and agreement with all intact measurements."""
+def _control(body: bytes, profile: str, group: list) -> tuple[list, str | None]:
+    """Keep a checked disagreement distinct from an unreadable block."""
     word = int.from_bytes(body)
     if word & 15:
         raise DecodeError("invalid_control", "nonzero alignment bits")
     pairs = []
     missing = group.count(None)
+    mismatch = None
     for i, field in enumerate(FIELDS[profile]):
         pair = word >> (4 + 37 * (3 - i))
         count = pair & 31
@@ -93,11 +94,9 @@ def _control(body: bytes, profile: str, group: list) -> list:
             raise DecodeError("invalid_control", f"{field} sum or count outside bounds")
         known = [row[i] for row in group if row is not None and row[i] is not None]
         if not missing and (sum(known), len(known)) != (total, count):
-            raise DecodeError(
-                "control_mismatch", f"{field} disagrees with intact cells"
-            )
+            mismatch = mismatch or f"{field} disagrees with intact cells"
         pairs.append([total, count])
-    return pairs
+    return pairs, mismatch
 
 
 def read_panel(source: BinaryIO) -> dict:
@@ -145,17 +144,24 @@ def read_panel(source: BinaryIO) -> dict:
                     x, y, tag = 4160, 256 + offset, b"M"
                 else:
                     x, y, tag = 192 + offset, 1792, b"C"
+                at = f"{axis}/{index}"
                 try:
                     block = checked(pixels, x, y, BORDER, header + tag + bytes([index]))
-                    controls[axis][str(index)] = _control(block, profile, group)
+                    pairs, mismatch = _control(block, profile, group)
                 except DecodeError as exc:
+                    issues.append({"at": at, "code": exc.code, "detail": exc.detail})
+                    continue
+                if mismatch:
                     issues.append(
                         {
-                            "at": f"{axis}/{index}",
-                            "code": exc.code,
-                            "detail": exc.detail,
+                            "at": at,
+                            "code": "control_mismatch",
+                            "detail": mismatch,
+                            "pairs": pairs,
                         }
                     )
+                else:
+                    controls[axis][str(index)] = pairs
 
     return {
         "status": "damaged" if issues else "ok",

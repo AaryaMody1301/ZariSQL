@@ -236,6 +236,8 @@ class Queries:
             (FORECAST, month, day),
         ).fetchone()
         finding = self.rows[stamp][0]
+        # A disputed intact control lives only in the reader's diagnostics.
+        refs = [ref for ref in _support(finding) if ref in self.groups]
         known = state in ("direct", "recovered")
         base = self._answer(
             f"{FORECAST}({stamp})",
@@ -245,12 +247,12 @@ class Queries:
                 "state": state,
                 "source_null": value is None if known else None,
             },
-            [f"evidence/{stamp}", *_support(finding)],
+            [f"evidence/{stamp}", *refs],
             ["Checked flower or unique Day 4 deduction, integer tenths of °C."],
         )
-        if finding.controls:
+        if refs:
             base["residuals"] = {
-                ref: self.groups[ref][FORECAST].trace() for ref in _support(finding)
+                ref: self.groups[ref][FORECAST].trace() for ref in refs
             }
         if self.conflicts:
             return base

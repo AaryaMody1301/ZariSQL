@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from .contract import FIELDS, WEATHER, field_bounds, validate_values
-from .core import Cell, Domain, Finding, Gap, Grid, Padding, Pair, solve
+from .core import Cell, Domain, Finding, Gap, Grid, Group, Padding, Pair, solve
 
 _AXES = {"month": "row", "day": "column"}
 type Blocks = dict[tuple[str, int], tuple[Pair, ...]]
@@ -17,10 +17,28 @@ class CalendarEvidence:
     profile: str
     year: int
     fields: tuple[Grid, ...]
+    legacy_conflicts: tuple[Group, ...] = ()
 
     def recover(self) -> dict[date, tuple[Finding, ...]]:
         """Apply profile constraints after independent numeric deductions."""
         results = [solve(grid) for grid in self.fields]
+        if self.legacy_conflicts:
+            # Older reports lack the pairs needed to identify which fields
+            # disagree. Withhold the disputed groups and all inferences.
+            for grid, field in zip(self.fields, results, strict=True):
+                for r, c in field:
+                    value = grid.cells[r, c]
+                    if (
+                        isinstance(value, Gap)
+                        or ("row", r) in self.legacy_conflicts
+                        or ("column", c) in self.legacy_conflicts
+                    ):
+                        field[r, c] = Finding(
+                            "inconsistent",
+                            value,
+                            self.legacy_conflicts,
+                            reason="control mismatch without checked pairs",
+                        )
         rows = {date(self.year, *p): tuple(r[p] for r in results) for p in results[0]}
         for day, row in rows.items():
             known = tuple(
@@ -86,11 +104,45 @@ def table_evidence(
     return CalendarEvidence(profile, next(iter(cells)).year, grids)
 
 
+def _index(key):
+    if not isinstance(key, str) or not key.isdecimal() or str(int(key)) != key:
+        raise ValueError("invalid calendar control index")
+    return int(key)
+
+
 def _blocks(axis, entries):
     for key, block in entries.items():
-        if not isinstance(key, str) or not key.isdecimal() or str(int(key)) != key:
-            raise ValueError("invalid calendar control index")
-        yield (axis, int(key)), tuple(tuple(pair) for pair in block)
+        yield (axis, _index(key)), tuple(tuple(pair) for pair in block)
+
+
+def _add_disputes(issues, cells: Rows, groups: Blocks) -> tuple[Group, ...]:
+    """Replay a checked disagreement only against a completely visible group."""
+    legacy = set()
+    for issue in issues:
+        if issue["code"] != "control_mismatch":
+            continue
+        axis, key = issue["at"].split("/")
+        index = _index(key)
+        if (
+            axis not in _AXES
+            or (axis, index) in groups
+            or (_AXES[axis], index) in legacy
+        ):
+            raise ValueError("invalid or duplicate disputed control")
+        members = [row for d, row in cells.items() if getattr(d, axis) == index]
+        if not members or any(isinstance(v, Gap) for row in members for v in row):
+            raise ValueError("a disputed control requires an intact group")
+        if "pairs" in issue:
+            pairs = tuple(tuple(pair) for pair in issue["pairs"])
+            known = [
+                [v for v in col if v is not None] for col in zip(*members, strict=True)
+            ]
+            if pairs == tuple((sum(col), len(col)) for col in known):
+                raise ValueError("reported mismatch agrees with intact cells")
+            groups[axis, index] = pairs
+        else:
+            legacy.add((_AXES[axis], index))
+    return tuple(sorted(legacy))
 
 
 def report_evidence(report: dict, *, version="basic") -> CalendarEvidence:
@@ -145,10 +197,12 @@ def report_evidence(report: dict, *, version="basic") -> CalendarEvidence:
         for axis in _AXES
         for key, block in _blocks(axis, report["controls"][axis])
     }
+    legacy = _add_disputes(report.get("issues", ()), cells, groups)
     if version not in ("basic", "W1") or ("weighted" in report) != (version == "W1"):
         raise ValueError("control version does not match reader")
     weighted = dict(_blocks("month", report["weighted"])) if version == "W1" else None
-    return table_evidence(profile, cells, groups, weighted=weighted)
+    table = table_evidence(profile, cells, groups, weighted=weighted)
+    return replace(table, legacy_conflicts=legacy) if legacy else table
 
 
 def recover_fields(

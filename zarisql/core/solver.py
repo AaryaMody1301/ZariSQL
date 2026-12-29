@@ -122,7 +122,10 @@ def solve(grid: Grid) -> dict[Point, Finding]:
             if holes.isdisjoint(groups[key]):
                 affected.update(groups[key])
         support = tuple(sorted(keys))
-        trace = tuple(traces[k] for k in support if k in traces)
+        # A control that proved a value in an earlier round may now have
+        # zero remainder or may not have been visited again before failure.
+        evidence = traces | {r.group: r for f in results.values() for r in f.trace}
+        trace = tuple(evidence[k] for k in support if k in evidence)
         return {
             p: Finding("inconsistent", cells[p], support, reason=reason, trace=trace)
             if p in affected
@@ -134,6 +137,7 @@ def solve(grid: Grid) -> dict[Point, Finding]:
     while True:
         step += 1
         pending = {}
+        dependencies = {}
         traces = {}
         proposals = {}
         for key in controls:
@@ -148,6 +152,7 @@ def solve(grid: Grid) -> dict[Point, Finding]:
                 return conflict(support, str(exc))
             if missing:
                 pending[key] = missing
+                dependencies[key] = support
             # A failed integrity check obstructs this group, even with W1.
             if not values or any(cells[p] is Gap.DAMAGED for p in missing):
                 continue
@@ -169,7 +174,8 @@ def solve(grid: Grid) -> dict[Point, Finding]:
 
     bad = _imbalance(pending, {key: trace.ordinary for key, trace in traces.items()})
     if bad:
-        return conflict(bad, "row and column residual totals disagree")
+        support = {parent for key in bad for parent in dependencies[key]}
+        return conflict(support, "row and column residual totals disagree")
     for p in holes - results.keys():
         available = tuple(k for k in axes(p) if k in traces)
         reason = (
