@@ -26,6 +26,12 @@
       "version": "basic",
       "controls": [["row", 1, 0, 1], ["column", 2, 0, 0]]
     },
+    "late_disagreement": {
+      "domain": {"name": "temperature", "minimum": -1000, "maximum": 1000, "scale": 1},
+      "cells": [[6, 10, "erased"], [6, 11, "erased"], [7, 10, "erased"]],
+      "version": "basic",
+      "controls": [["row", 6, 643, 2], ["row", 7, 324, 1], ["column", 10, 640, 2], ["column", 11, 338, 1]]
+    },
     "damaged": {
       "domain": {"name": "count", "minimum": 0, "maximum": 10, "scale": 0},
       "cells": [[1, 2, "damaged"], [2, 1, "erased"]],

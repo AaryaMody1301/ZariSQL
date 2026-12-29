@@ -4,13 +4,16 @@ from datetime import date
 from io import BytesIO
 
 import pytest
+from PIL import Image
 
 from tools.damage import ART, HOLES, completions, erase
 from tools.day03 import expected, holdout
+from tools.grids import source
 from tools.reinforced import _weighted
 from zarisql.contract import FACTORY, WEATHER, build_grid, controls
-from zarisql.core import Gap, Padding
+from zarisql.core import Gap, Padding, Residual
 from zarisql.decode import read_panel
+from zarisql.queries import open_panel
 from zarisql.repair import report_evidence, table_evidence
 from zarisql.weave import render
 from zarisql.weighted import read_panel as read_weighted
@@ -100,4 +103,104 @@ def test_report_cannot_relabel_or_rescale_stored_integers(attribute, wrong):
     report = expected(WEATHER, 2025, holdout(WEATHER, 2025, 70003))
     report["header"]["fields"][0][attribute] = wrong
     with pytest.raises(ValueError, match="order or scale"):
+        report_evidence(report)
+
+
+def donor_column(hidden):
+    """Substitute Day 5's checked donor column 10 in both input paths."""
+    rows = source(WEATHER, 2025)
+    groups = controls(build_grid(WEATHER, 2025, rows.items()))
+    del groups["year", 0]
+    groups["day", 10] = ((3760, 12), *groups["day", 10][1:])
+    for day in hidden:
+        rows[day] = (Gap.ERASED,) * 4
+    table = table_evidence(WEATHER, rows, groups)
+
+    region = (1280, 1728, 1408, 1856)
+    with (
+        Image.open(ART / "surat-2025.png") as original,
+        Image.open(ART / "day04/four-a.png") as donor,
+        erase(original, hidden) as panel,
+    ):
+        panel.paste(donor.crop(region), region)
+        stream = BytesIO()
+        panel.save(stream, format="PNG")
+    stream.seek(0)
+    return table, read_panel(stream)
+
+
+def test_late_disagreement_has_the_same_proof_from_a_table_and_a_panel():
+    hidden = HOLES[:3]  # June 10–11 and July 10
+    table, report = donor_column(hidden)
+    picture = report_evidence(report)
+    assert picture == table
+    results = picture.recover()
+    assert results == table.recover()
+    for day in hidden:
+        conflict, *other = results[day]
+        assert conflict.state == "inconsistent" and conflict.value is Gap.ERASED
+        assert conflict.trace == (
+            Residual(("column", 10), (316, 1)),
+            Residual(("column", 11), (338, 1)),
+            Residual(("row", 6), (305, 1)),
+            Residual(("row", 7), (324, 1)),
+        )
+        assert all(f.state == "recovered" for f in other)
+
+
+def test_checked_border_disputing_intact_cells_survives_both_input_paths():
+    hidden = date(2025, 7, 11)  # The conflicting column itself is intact.
+    table, report = donor_column([hidden])
+    assert "10" not in report["controls"]["day"]
+    picture = report_evidence(report)
+    assert picture == table
+    results = picture.recover()
+    assert results == table.recover()
+    for day in (date(2025, 6, 10), hidden):
+        f = results[day][0]
+        assert f.state == "inconsistent" and f.source_null is None
+        assert f.trace == (Residual(("column", 10), (11, 0)),)
+    assert results[hidden][0].value is Gap.ERASED
+    assert all(f.state == "recovered" for f in results[hidden][1:])
+    assert all(f.state == "direct" for f in results[date(2025, 7, 12)])
+    with open_panel(report, "disputed column") as queries:
+        answer = queries.forecast(6, 10)
+        assert answer["status"] == "INVALID" and answer["result"] is None
+        assert "day/10" in answer["conflicts"]
+        assert "controls/day/10" not in answer["evidence"]
+        assert "residuals" not in answer
+
+
+def test_legacy_mismatch_without_pairs_withholds_inferences_without_guessing_a_field():
+    report = expected(WEATHER, 2025, holdout(WEATHER, 2025, 70005))
+    del report["controls"]["month"]["1"]
+    report["issues"] = [{"code": "control_mismatch", "at": "month/1"}]
+    del report["rows"]["2025-02-01"]
+    report["evidence"]["2025-02-01"] = ["erased"] * 4
+    results = report_evidence(report).recover()
+    for day in (date(2025, 1, 1), date(2025, 2, 1)):
+        assert all(f.state == "inconsistent" and not f.trace for f in results[day])
+    assert all(f.value is Gap.ERASED for f in results[date(2025, 2, 1)])
+    assert all(f.state == "direct" for f in results[date(2025, 2, 2)])
+
+
+@pytest.mark.parametrize("fault", ["erased", "duplicate", "agrees"])
+def test_mismatch_requires_a_separate_disputed_control_over_intact_rows(fault):
+    report = expected(WEATHER, 2025, holdout(WEATHER, 2025, 70004))
+    if fault == "erased":
+        del report["rows"]["2025-01-10"]
+        report["evidence"]["2025-01-10"] = ["erased"] * 4
+    pairs = report["controls"]["day"]["10"]
+    if fault != "duplicate":
+        del report["controls"]["day"]["10"]
+    report["issues"] = [
+        {
+            "code": "control_mismatch",
+            "at": "day/10",
+            "pairs": pairs,
+        }
+    ]
+    with pytest.raises(
+        ValueError, match="duplicate" if fault == "duplicate" else "intact"
+    ):
         report_evidence(report)

@@ -125,3 +125,34 @@ def test_w1_checks_stalled_groups_without_claiming_a_repair():
     for ordinary, weight in [((1, 1), (3, 3)), ((4, 2), (0, 7))]:
         results = solve(Grid(D, cells, {R: ordinary}, "W1", {R: weight}))
         assert all(f.state == "inconsistent" for f in results.values())
+
+
+def test_late_conflict_preserves_the_weighted_deduction_that_closed_a_column():
+    # W1 gives 1 and null on row 0. Row 1 gives 1. Column 2 allows only 1 in total.
+    controls = {R: (1, 1), ("row", 1): (1, 1), ("column", 2): (1, 2)}
+    grid = Grid(D, {B: X, C: X, (1, 2): X}, controls, "W1", {R: (2, 2)})
+    for f in solve(grid).values():
+        assert f.state == "inconsistent" and f.value is X and f.source_null is None
+        assert f.trace == (
+            Residual(("column", 2), (-1, 0)),
+            Residual(R, (1, 1), (2, 2)),
+            Residual(("row", 1), (1, 1)),
+        )
+
+
+def test_stalled_component_conflict_includes_the_control_used_before_stalling():
+    # Removing the 2 proved by column 5 leaves rows summing to -1 and columns to 0.
+    cells = dict.fromkeys([A, B, C, (1, 0), (1, 2)], X)
+    controls = {
+        R: (1, 3),
+        ("row", 1): (0, 2),
+        ("column", 0): (0, 2),
+        ("column", 2): (0, 2),
+        ("column", 5): (2, 1),
+    }
+    for f in solve(Grid(D, cells, controls)).values():
+        assert f.state == "inconsistent" and f.value is X
+        assert f.controls == tuple(sorted(controls))
+        assert tuple(t.group for t in f.trace) == f.controls
+        assert Residual(("column", 5), (2, 1)) in f.trace
+        assert Residual(R, (-1, 2)) in f.trace
