@@ -1,0 +1,53 @@
+{
+  "layout": 2,
+  "protection": "basic",
+  "bits_per_2025_panel": {
+    "core": 17520,
+    "calendar_markers": 372,
+    "compass": 8,
+    "header": 152,
+    "header_check": 16,
+    "day_checks": 5840,
+    "border_pairs": 6364,
+    "border_padding": 172,
+    "border_checks": 688
+  },
+  "panels": {
+    "surat-2025.png": {
+      "png_bytes": 1552767,
+      "header_hex": "5a415249020107e902010c08451c73021c0101209d",
+      "dates": 365,
+      "fields": 1460,
+      "source_nulls": 0,
+      "control_pairs": 172,
+      "mismatches": {
+        "original": 0,
+        "from_rgb": 0
+      }
+    },
+    "plant-a-2025.png": {
+      "png_bytes": 1417273,
+      "header_hex": "5a415249020207e901010c80008000ffff02029e5d",
+      "dates": 365,
+      "fields": 1460,
+      "source_nulls": 4,
+      "control_pairs": 172,
+      "mismatches": {
+        "original": 0,
+        "from_rgb": 0
+      }
+    },
+    "plant-b-2025.png": {
+      "png_bytes": 1417888,
+      "header_hex": "5a415249020207e901010c80008000ffff0302ad6c",
+      "dates": 365,
+      "fields": 1460,
+      "source_nulls": 4,
+      "control_pairs": 172,
+      "mismatches": {
+        "original": 0,
+        "from_rgb": 0
+      }
+    }
+  }
+}

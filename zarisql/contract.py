@@ -26,6 +26,59 @@ FIELDS = {
     ),
 }
 
+# Layout 2 has a closed vocabulary. These IDs identify a schema and source,
+# never a row, seed, or lookup key for the recovery engine.
+COLUMNS = {
+    WEATHER: ("forecast_24h", "forecast_72h", "forecast_168h", "reference"),
+    FACTORY: FIELDS[FACTORY],
+}
+ORIGINS = {1: "synthetic", 2: "real", 3: "custom"}
+SITES = {1: "SURAT", 2: "PLANT_A", 3: "PLANT_B", 4: "FACTORY"}
+SOURCES = {
+    1: ("OPEN_METEO", "gfs_global", "era5"),
+    2: ("SYNTHETIC",),
+    3: ("CUSTOM",),
+}
+
+
+class Series(NamedTuple):
+    profile: str
+    origin: int
+    site: int
+    source: int
+
+    @property
+    def target(self) -> tuple[int, int, int]:
+        """Requested hundredths of degrees and minutes UTC, or a local business day."""
+        return (2117, 7283, 540) if self.profile == WEATHER else (-32768, -32768, 65535)
+
+
+SERIES = {
+    "surat": Series(WEATHER, 2, 1, 1),
+    "plant-a": Series(FACTORY, 1, 2, 2),
+    "plant-b": Series(FACTORY, 1, 3, 2),
+    "synthetic-weather": Series(WEATHER, 1, 1, 2),
+    "synthetic-factory": Series(FACTORY, 1, 4, 2),
+    "custom-weather": Series(WEATHER, 3, 1, 3),
+    "custom-factory": Series(FACTORY, 3, 4, 3),
+}
+
+
+def series_metadata(name: str) -> dict:
+    series = SERIES[name]
+    weather = series.profile == WEATHER
+    lat, lon, minute = series.target
+    return {
+        "series": name,
+        "origin": ORIGINS[series.origin],
+        "location": SITES[series.site],
+        "latitude_e2": lat if weather else None,
+        "longitude_e2": lon if weather else None,
+        "valid_minute_utc": minute if weather else None,
+        "sources": list(SOURCES[series.source]),
+        "columns": ["date", *COLUMNS[series.profile]],
+    }
+
 
 class Slot(Enum):
     """Neither state is a source value. A source null is None inside a day."""

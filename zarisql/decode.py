@@ -1,4 +1,4 @@
-"""Read one version 1 PNG as normalized integers, field evidence and controls."""
+"""Read one layout 1 or 2 PNG from its visible stitches alone."""
 
 import json
 import sys
@@ -6,7 +6,16 @@ from calendar import monthrange
 from datetime import date
 from typing import BinaryIO
 
-from .contract import FACTORY, FIELDS, NULL_CODE, WEATHER, field_bounds, validate_values
+from .contract import (
+    FACTORY,
+    FIELDS,
+    NULL_CODE,
+    SERIES,
+    WEATHER,
+    field_bounds,
+    series_metadata,
+    validate_values,
+)
 from .pixels import BORDER, FLOWER, DecodeError, bit, checked, load_panel
 
 # Public field IDs and packed unit/scale descriptors, in clockwise order.
@@ -15,6 +24,35 @@ _DESCRIPTORS = {
     2: (FACTORY, bytes.fromhex("0520 0620 0720 0830")),
 }
 _UNITS = {1: "°C", 2: "units", 3: "minutes"}
+
+
+def _identity(pixels, body, profile):
+    # Top-left compass, clockwise from north. No text recognition or palette lookup.
+    compass = (
+        (64, 88),
+        (92, 100),
+        (104, 128),
+        (92, 156),
+        (64, 168),
+        (36, 156),
+        (24, 128),
+        (36, 100),
+    )
+    try:
+        mark = [bit(pixels, x, y) for x, y in compass]
+    except DecodeError as exc:
+        raise DecodeError("invalid_header", "unreadable orientation mark") from exc
+    if mark != [1, 1, 0, 1, 0, 0, 1, 0]:
+        raise DecodeError("invalid_header", "wrong orientation mark")
+    target = (
+        int.from_bytes(body[11:13], signed=True),
+        int.from_bytes(body[13:15], signed=True),
+        int.from_bytes(body[15:17]),
+    )
+    for name, spec in SERIES.items():
+        if spec == (profile, body[8], body[17], body[18]) and target == spec.target:
+            return series_metadata(name)
+    raise DecodeError("invalid_header", "unsupported origin, location, time or source")
 
 
 def _header(pixels) -> tuple[bytes, dict]:
@@ -26,27 +64,34 @@ def _header(pixels) -> tuple[bytes, dict]:
         ) from exc
     year = int.from_bytes(body[6:8])
     if (
-        body[:5] != b"ZARI\x01"
+        body[:4] != b"ZARI"
+        or body[4] not in (1, 2)
         or body[5] not in _DESCRIPTORS
         or not 1 <= year <= 9999
-        or body[8:11] != b"\x01\x01\x0c"
+        or body[9:11] != b"\x01\x0c"
     ):
         raise DecodeError(
             "invalid_header", "unsupported signature, flags, profile, year or bit width"
         )
     profile, required = _DESCRIPTORS[body[5]]
-    if body[11:] != required:
-        raise DecodeError("invalid_header", "wrong field order, unit or scale")
+    if body[4] == 1:
+        if body[8] != 1 or body[11:] != required:
+            raise DecodeError(
+                "invalid_header", "wrong origin, field order, unit or scale"
+            )
+        identity = {"origin": "synthetic"}
+    else:
+        identity = _identity(pixels, body, profile)
     fields = [
         {"name": field, "unit": _UNITS[unit >> 4], "scale": unit & 15}
-        for field, unit in zip(FIELDS[profile], body[12::2], strict=True)
+        for field, unit in zip(FIELDS[profile], required[1::2], strict=True)
     ]
     return body, {
         "profile": profile,
         "version": body[4],
         "year": year,
         "fields": fields,
-        "origin": "synthetic",
+        **identity,
         "protection": "basic",
         "bits": body[10],
     }

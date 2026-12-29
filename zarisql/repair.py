@@ -4,7 +4,14 @@ from calendar import isleap
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
-from .contract import FIELDS, WEATHER, field_bounds, validate_values
+from .contract import (
+    FIELDS,
+    SERIES,
+    WEATHER,
+    field_bounds,
+    series_metadata,
+    validate_values,
+)
 from .core import Cell, Domain, Finding, Gap, Grid, Group, Padding, Pair, solve
 
 _AXES = {"month": "row", "day": "column"}
@@ -152,19 +159,41 @@ def report_evidence(report: dict, *, version="basic") -> CalendarEvidence:
     if profile not in FIELDS or type(year) is not int or not 1 <= year <= 9999:
         raise ValueError("invalid calendar header")
     if "version" in header and (
-        type(header["version"]) is not int or header["version"] != 1
+        type(header["version"]) is not int or header["version"] not in (1, 2)
     ):
         raise ValueError("unsupported reader header version")
+    if header.get("version") == 2:
+        name = header.get("series")
+        if (
+            not isinstance(name, str)
+            or name not in SERIES
+            or SERIES[name].profile != profile
+            or header.get("protection") != "basic"
+            or version != "basic"
+            or type(header.get("bits")) is not int
+            or header["bits"] != 12
+            or not isinstance(header.get("fields"), list)
+            or any(
+                k not in header or type(header[k]) is not type(v) or header[k] != v
+                for k, v in series_metadata(name).items()
+            )
+        ):
+            raise ValueError("unsupported layout 2 series or protection")
     if "fields" in header:
         names = FIELDS[profile]
         descriptors = header["fields"]
         if len(descriptors) != len(names) or any(
-            f["name"] != name
-            or type(f["scale"]) is not int
+            not isinstance(f, dict)
+            or f.get("name") != name
+            or type(f.get("scale")) is not int
             or f["scale"] != int(profile == WEATHER)
             for f, name in zip(descriptors, names, strict=True)
         ):
             raise ValueError("reader field order or scale disagrees with profile")
+        if header.get("version") == 2:
+            units = ["°C"] * 4 if profile == WEATHER else ["units"] * 3 + ["minutes"]
+            if [f.get("unit") for f in descriptors] != units:
+                raise ValueError("reader units disagree with profile")
     evidence, rows = report["evidence"], report["rows"]
     if len(evidence) != 365 + isleap(year) or not rows.keys() <= evidence.keys():
         raise ValueError("incomplete calendar evidence")
