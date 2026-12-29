@@ -5,8 +5,9 @@ passed 310 offline tests. See [data credits](../data/README.md),
 [Open-Meteo](https://open-meteo.com/), the [input guide](INPUTS.md) and
 the [Phase 00 acceptance criteria](#frozen-v1-acceptance-table).
 The [Phase 00 recheck](#phase-00-recheck-after-go) passed 318 offline
-tests on top of this revision. Earlier sections record the state at each
-historical checkpoint.
+tests. The [Phase 01 input recheck](#phase-01-input-recheck) passed 329
+and reproduced all 11 published files. Earlier sections record the state
+at each historical checkpoint.
 
 ## Historical pilot checkpoints
 
@@ -964,3 +965,31 @@ record](#phase-01-weather-and-manufacturing) is unchanged. Additional
 spend was ₹0. The Phase 00 handoff is
 `Phase_01_Weather_and_Manufacturing.txt`, already present through PR #7.
 This follow-up stops at Phase 00.
+
+## Phase 01 input recheck
+
+Started from `567e850` on `main`, which includes [the original collections](https://github.com/AaryaMody1301/ZariSQL/pull/7)
+and [the recovery recheck](https://github.com/AaryaMody1301/ZariSQL/pull/8).
+The [input builder](../tools/phase01.py) used to reopen sources for their
+checksums. Replacing a snapshot or recipe during a build could put the new
+checksum beside tables made from the old bytes. The builder now hashes
+the bytes it parsed. [Regression tests](../tests/test_phase01.py) replace
+both files during a build and compare the entire manifest with the saved
+one. They also cover corrupt or oversized weather data and ambiguous plant
+recipes. The [adapter tests](../tests/test_surat.py) check the HTTP status
+type before serialization.
+
+Using the [locked Linux setup](../README.md#reproducible-setup) with
+Python 3.12.14, the base passed 318 tests. A clean `git archive b44d239`
+passed **329 tests with zero failures or skips**. The [focused offline
+commands](INPUTS.md#offline-replay) passed 72 tests. Dependency, smoke,
+Ruff lint and format checks passed. The full suite's network trace
+contained only 4,952 local file copies. No live weather request ran.
+
+Both build modes matched their base outputs byte for byte. The checked
+snapshot reproduced all 11 files under [data/phase01](../data/phase01/).
+Reassembling its 24 cached responses with downloads disabled reproduced
+the gzip bytes. A separate DuckDB check matched all three CSV and Parquet
+pairs and the 78 weather and 26 plant metric rows. Coverage remains 365
+common dates for Surat and 363 matched dates for each synthetic plant.
+The full-year plant rejection rates remain unknown.

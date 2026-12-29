@@ -27,6 +27,12 @@ path when the inputs change. A bad or missing snapshot is an error.
 Only `--synthetic` selects the labelled pilot fallback, whose manifest
 marks real coverage pending.
 
+The builder computes each input checksum from the same bytes it parses.
+If a refresh replaces the snapshot while a build is running, the manifest
+still identifies the version used for the tables. Both the gzip file and
+its expanded contents are limited to 4,000,000 bytes. The synthetic
+fallback checks the pilot CSV against its canonical encoding.
+
 | Output | Contents |
 | --- | --- |
 | [Manifest](../data/phase01/manifest.json) | Source identity, exact requests, retrieval times, returned grids, units, changes and SHA-256 file checksums |
@@ -148,6 +154,9 @@ known counts. Delayed or repeated inspections would require a different
 cohort definition. Daily summaries cannot establish a sequence of events.
 
 The [generator](../tools/plants.py) uses a separate [provenance file](../data/provenance/factory_2025.json).
+It requires the `paired-plants-v1` generator, the two synthetic plant names,
+an integer seed, the integer year 2025 and a nonempty cohort description.
+Duplicate JSON keys are rejected before generation.
 At plant A the first two days' rejections are concentrated on day one.
 Plant B spreads them in proportion to inspections. Every month's matched
 totals agree between plants, but the daily exceptions differ.
