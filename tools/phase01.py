@@ -4,16 +4,16 @@ import argparse
 import csv
 import json
 from hashlib import sha256
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from zarisql.contract import FACTORY, FIELDS, WEATHER, build_grid
-from zarisql.datasets import read_records
 
 from .input_metrics import factory_metrics, weather_metrics
 from .plants import erasure_demo, generate
-from .surat import COLUMNS, POINT, YEAR, load_snapshot
+from .surat import COLUMNS, POINT, YEAR, load_snapshot, read_limited
+from .surat import parse as parse_json
 from .tabular import csv_bytes, parquet_codec, parse_csv
 
 DATA = Path(__file__).resolve().parents[1] / "data"
@@ -64,7 +64,11 @@ def _export(files, profile, name, records):
 def _weather(snapshot):
     if snapshot is None:
         path = DATA / "synthetic_surat_weather_2025.csv"
-        records = list(read_records(path, WEATHER))
+        raw = path.read_bytes()
+        columns = ["date", *FIELDS[WEATHER]]
+        records = parse_csv(columns, raw) if raw else []
+        if csv_bytes(columns, records) != raw:
+            raise ValueError("expected canonical synthetic weather CSV")
         gaps = [
             [day.isoformat(), col, "synthetic_null"]
             for day, row in records
@@ -79,10 +83,13 @@ def _weather(snapshot):
                 "origin": "synthetic",
                 "real_coverage": "pending",
                 "source": path.name,
-                "sha256": sha256(path.read_bytes()).hexdigest(),
+                "sha256": sha256(raw).hexdigest(),
             },
         )
-    records, audit, gaps = load_snapshot(snapshot)
+    # A concurrent fetch can atomically replace the path during normalization.
+    with snapshot.open("rb") as source:
+        raw = read_limited(source)
+    records, audit, gaps = load_snapshot(BytesIO(raw))
     return (
         "surat_gfs_era5_2025",
         records,
@@ -92,7 +99,7 @@ def _weather(snapshot):
             "credit": "Weather data by https://open-meteo.com/ via NOAA NCEP and Copernicus C3S / ECMWF",
             "licence": "https://creativecommons.org/licenses/by/4.0/",
             "changes": "Selected 09:00 UTC, joined on calendar dates, converted to tenths and calculated errors.",
-            "snapshot_sha256": sha256(snapshot.read_bytes()).hexdigest(),
+            "snapshot_sha256": sha256(raw).hexdigest(),
             "requested_point": POINT,
             "requests": audit,
         },
@@ -122,7 +129,8 @@ def build(snapshot):
         [{"series": name, **m} for m in metrics]
     )
     coverage = {name: weather}
-    recipe = json.loads(RECIPE.read_bytes())
+    recipe_bytes = RECIPE.read_bytes()
+    recipe = parse_json(recipe_bytes)
     plant_metrics, demo = [], {}
     for plant, rows in generate(recipe).items():
         series = f"{plant}_{YEAR}"
@@ -148,7 +156,7 @@ def build(snapshot):
                 "cohort": recipe["cohort"],
                 "columns": ["date", *FIELDS[FACTORY]],
                 "provenance": "data/provenance/factory_2025.json",
-                "provenance_sha256": sha256(RECIPE.read_bytes()).hexdigest(),
+                "provenance_sha256": sha256(recipe_bytes).hexdigest(),
             },
             "sha256": {k: sha256(v).hexdigest() for k, v in files.items()},
         }

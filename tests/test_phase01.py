@@ -197,6 +197,8 @@ def test_byte_identical_offline_rebuild_and_explicit_demo(tmp_path, monkeypatch)
     manifest = json.loads(demo["manifest.json"])
     assert manifest["weather"]["origin"] == "synthetic"
     assert manifest["weather"]["real_coverage"] == "pending"
+    pilot = phase01.DATA / manifest["weather"]["source"]
+    assert manifest["weather"]["sha256"] == sha256(pilot.read_bytes()).hexdigest()
     assert b"synthetic_surat_2025" in demo["reports/weather_metrics.csv"]
     info = json.loads(demo["reports/coverage.json"])["synthetic_surat_2025"]
     assert info["common_days"] == 361 and len(info["missing_date_field_reason"]) == 4
@@ -206,3 +208,95 @@ def test_byte_identical_offline_rebuild_and_explicit_demo(tmp_path, monkeypatch)
     assert (out / "manifest.json").read_bytes() == files["manifest.json"]
     with pytest.raises(FileNotFoundError):
         phase01.build(tmp_path / "absent.gz")
+
+
+def test_manifest_hashes_the_inputs_used_even_if_replaced(tmp_path, monkeypatch):
+    snapshot = tmp_path / SNAPSHOT.name
+    original_recipe = phase01.RECIPE
+    recipe = tmp_path / original_recipe.name
+    snapshot.write_bytes(SNAPSHOT.read_bytes())
+    recipe.write_bytes(original_recipe.read_bytes())
+    monkeypatch.setattr(phase01, "RECIPE", recipe)
+    load_snapshot, generate = phase01.load_snapshot, phase01.generate
+
+    # Simulate refreshes after parsing each source, before publishing the manifest.
+    def refresh_weather(source):
+        result = load_snapshot(source)
+        replacement = tmp_path / "next.gz"
+        replacement.write_bytes(
+            gzip.compress(gzip.decompress(snapshot.read_bytes()) + b"\n")
+        )
+        replacement.replace(snapshot)
+        return result
+
+    def refresh_plants(parsed):
+        replacement = tmp_path / "next.json"
+        replacement.write_text(json.dumps(dict(parsed, seed=0)), encoding="utf-8")
+        replacement.replace(recipe)
+        return generate(parsed)
+
+    monkeypatch.setattr(phase01, "load_snapshot", refresh_weather)
+    monkeypatch.setattr(phase01, "generate", refresh_plants)
+    files = phase01.build(snapshot)
+    assert snapshot.read_bytes() != SNAPSHOT.read_bytes()
+    assert recipe.read_bytes() != original_recipe.read_bytes()
+    assert files["manifest.json"] == (SAVED / "manifest.json").read_bytes()
+
+
+@pytest.mark.parametrize("compressed", [True, False])
+def test_snapshot_size_limit_before_and_after_decompression(tmp_path, compressed):
+    path = tmp_path / "oversize.gz"
+    payload = b" " * 4_000_001
+    path.write_bytes(gzip.compress(payload) if compressed else payload)
+    with pytest.raises(ValueError, match="snapshot exceeds size limit"):
+        phase01.build(path)
+
+
+def test_corrupt_weather_snapshot_stops_before_publication(
+    tmp_path, monkeypatch, capsys
+):
+    path, out = tmp_path / "bad.gz", tmp_path / "out"
+    raw = bytearray(gzip.compress(b"[]", mtime=0))
+    raw[10] = 7  # Reserved DEFLATE block type after the ten-byte gzip header.
+    path.write_bytes(raw)
+    monkeypatch.setattr(
+        sys, "argv", ["phase01", "--snapshot", str(path), "--out", str(out)]
+    )
+    with pytest.raises(SystemExit) as error:
+        phase01.main()
+    assert error.value.code == 2
+    assert "invalid or truncated weather snapshot" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_synthetic_weather_preserves_strict_integer_format(tmp_path, monkeypatch):
+    path = tmp_path / "synthetic_surat_weather_2025.csv"
+    raw = (phase01.DATA / path.name).read_bytes()
+    path.write_bytes(raw.replace(b"2025-01-01,", b"2025-01-01,+", 1))
+    monkeypatch.setattr(phase01, "DATA", tmp_path)
+    with pytest.raises(ValueError, match="canonical"):
+        phase01.build(None)
+
+
+def test_ambiguous_plant_recipe_is_not_silently_reinterpreted(tmp_path, monkeypatch):
+    path = tmp_path / "factory.json"
+    raw = phase01.RECIPE.read_bytes()
+    path.write_bytes(raw.replace(b"{", b'{"seed": 0,', 1))
+    monkeypatch.setattr(phase01, "RECIPE", path)
+    with pytest.raises(ValueError, match="duplicate JSON key"):
+        phase01.build(None)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"generator": "paired-plants-v2"},
+        {"cohort": " "},
+        {"cohort": None},
+        {"year": 2025.0},
+    ],
+)
+def test_reject_unusable_plant_provenance(change):
+    recipe = json.loads(phase01.RECIPE.read_bytes())
+    with pytest.raises(ValueError):
+        plants.generate(recipe | change)

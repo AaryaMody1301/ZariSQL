@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import zlib
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -11,6 +12,7 @@ from urllib.parse import urlencode
 from zarisql.contract import WEATHER, build_grid
 
 YEAR = 2025
+MAX_SNAPSHOT_BYTES = 4_000_000
 POINT = {"latitude": "21.17", "longitude": "72.83"}
 COLUMNS = ("forecast_24h", "forecast_72h", "forecast_168h", "reference")
 GFS, ERA5 = "gfs_global", "era5"
@@ -103,7 +105,11 @@ def read_month(spec, item, *, grids=None):
     """Match an exact request to its envelope, then align by UTC instant."""
     try:
         meta, payload = item["meta"], item["response"]
-        if meta["url"] != spec.url or meta["status"] != 200:
+        if (
+            meta["url"] != spec.url
+            or type(meta["status"]) is not int
+            or meta["status"] != 200
+        ):
             raise ValueError("request or HTTP status mismatch")
         if datetime.fromisoformat(meta["retrieved"]).tzinfo != UTC:
             raise ValueError("expected UTC retrieval time")
@@ -208,9 +214,19 @@ def normalize(items, year=YEAR):
     return records, audit, sorted(gaps)
 
 
-def load_snapshot(path):
-    with gzip.open(path, "rb") as source:
-        raw = source.read(4_000_001)
-    if len(raw) > 4_000_000:
+def read_limited(source):
+    """Bound both the compressed snapshot and the expanded response data."""
+    raw = source.read(MAX_SNAPSHOT_BYTES + 1)
+    if len(raw) > MAX_SNAPSHOT_BYTES:
         raise ValueError("snapshot exceeds size limit")
+    return raw
+
+
+def load_snapshot(path):
+    """Normalize a gzip path or an in-memory copy of the compressed bytes."""
+    try:
+        with gzip.open(path, "rb") as source:
+            raw = read_limited(source)
+    except (gzip.BadGzipFile, EOFError, zlib.error) as exc:
+        raise ValueError("invalid or truncated weather snapshot") from exc
     return normalize(parse(raw))

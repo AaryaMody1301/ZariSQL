@@ -1,4 +1,4 @@
-"""Two invented same-day cohorts. Only the generator reads the recipe."""
+"""Two invented same-day cohorts. Recovery never receives the recipe."""
 
 from datetime import date, timedelta
 from random import Random
@@ -10,12 +10,17 @@ from zarisql.repair import recover_fields
 
 def generate(recipe):
     if (
-        recipe["origin"] != "synthetic"
+        not isinstance(recipe, dict)
+        or recipe.get("origin") != "synthetic"
+        or recipe.get("generator") != "paired-plants-v1"
+        or type(recipe.get("year")) is not int
         or recipe["year"] != 2025
-        or recipe["plants"] != ["synthetic_factory_a", "synthetic_factory_b"]
-        or type(recipe["seed"]) is not int
+        or recipe.get("plants") != ["synthetic_factory_a", "synthetic_factory_b"]
+        or type(recipe.get("seed")) is not int
+        or not isinstance(recipe.get("cohort"), str)
+        or not recipe["cohort"].strip()
     ):
-        raise ValueError("expected synthetic 2025 plants")
+        raise ValueError("expected a synthetic 2025 paired-plants-v1 recipe and cohort")
     rng = Random(recipe["seed"])
     a, b = [], []
     for i in range(365):
