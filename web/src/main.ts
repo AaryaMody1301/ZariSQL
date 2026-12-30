@@ -6,8 +6,12 @@ import { MAX_BYTES } from './png.ts'
 import { show, $ } from './view.ts'
 
 const file = $<HTMLInputElement>('#file')
-const landing = $('#landing'), result = $('#result'), busy = $('#busy')
-const error = $('#error'), live = $('#live'), drop = $('#drop')
+const landing = $('#landing'),
+  result = $('#result'),
+  busy = $('#busy')
+const error = $('#error'),
+  live = $('#live'),
+  drop = $('#drop')
 let current: AbortController | undefined
 
 function clear() {
@@ -77,8 +81,11 @@ async function openPanel(input: File | string) {
     // Drop the filename and type. Only bytes enter the reader.
     worker.postMessage(blob.slice())
   } catch {
-    fail(typeof input === 'string' ? 'Sample unavailable. Choose a local original instead.'
-      : 'Unable to start the local reader. Try a current browser.')
+    fail(
+      typeof input === 'string'
+        ? 'Sample unavailable. Choose a local original instead.'
+        : 'Unable to start the local reader. Try a current browser.',
+    )
   }
 }
 
@@ -91,14 +98,14 @@ file.onchange = () => {
   const next = file.files?.[0]
   if (next) openPanel(next)
 }
-document.addEventListener('dragover', event => {
+document.addEventListener('dragover', (event) => {
   event.preventDefault()
   drop.classList.add('over')
 })
-document.addEventListener('dragleave', event => {
+document.addEventListener('dragleave', (event) => {
   if (!event.relatedTarget) drop.classList.remove('over')
 })
-document.addEventListener('drop', event => {
+document.addEventListener('drop', (event) => {
   event.preventDefault()
   const files = event.dataTransfer?.files
   if (files?.length === 1) openPanel(files[0])

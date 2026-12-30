@@ -1,8 +1,10 @@
 // Only the opaque, single-image RGB8 subset in docs/FORMAT.md.
-export const WIDTH = 5120, HEIGHT = 1920, MAX_BYTES = 32 * 1024 * 1024
+export const WIDTH = 5120,
+  HEIGHT = 1920,
+  MAX_BYTES = 32 * 1024 * 1024
 const signature = [137, 80, 78, 71, 13, 10, 26, 10]
 const crcTable = Uint32Array.from({ length: 256 }, (_, n) => {
-  for (let i = 0; i < 8; i++) n = (n >>> 1) ^ ((n & 1) ? 0xedb88320 : 0)
+  for (let i = 0; i < 8; i++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0)
   return n
 })
 
@@ -25,15 +27,18 @@ function imageStream(bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const compressed = new Uint8Array(bytes.length)
   let used = 0
-  for (let p = 8; p + 12 <= bytes.length;) {
-    const length = view.getUint32(p), type = view.getUint32(p + 4), end = p + 8 + length
+  for (let p = 8; p + 12 <= bytes.length; ) {
+    const length = view.getUint32(p),
+      type = view.getUint32(p + 4),
+      end = p + 8 + length
     if (end + 4 > bytes.length) break
     let crc = -1
     for (let i = p + 4; i < end; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ bytes[i]) & 255]
-    if ((~crc >>> 0) !== view.getUint32(end))
+    if (~crc >>> 0 !== view.getUint32(end))
       throw new Rejection('A PNG chunk failed its checksum. Choose an intact copy.')
     if (p !== 8) {
-      if (type === 0x49444154) { // IDAT
+      if (type === 0x49444154) {
+        // IDAT
         compressed.set(bytes.subarray(p + 8, end), used)
         used += length
       } else if (type === 0x49454e44 && length === 0 && end + 4 === bytes.length && used) {
@@ -80,25 +85,35 @@ async function inflate(data: Uint8Array<ArrayBuffer>, size: number) {
 }
 
 function paeth(a: number, b: number, c: number) {
-  const da = Math.abs(b - c), db = Math.abs(a - c), dc = Math.abs(a + b - 2 * c)
+  const da = Math.abs(b - c),
+    db = Math.abs(a - c),
+    dc = Math.abs(a + b - 2 * c)
   return da <= db && da <= dc ? a : db <= dc ? b : c
 }
 
 // PNG pass origins and strides. Decode samples directly without color management,
 // rescaling, HTML image elements or a canvas readback.
-const adam7 = [[0,0,8,8], [4,0,8,8], [0,4,4,8], [2,0,4,4], [0,2,2,4], [1,0,2,2], [0,1,1,2]]
+const adam7 = [
+  [0, 0, 8, 8],
+  [4, 0, 8, 8],
+  [0, 4, 4, 8],
+  [2, 0, 4, 4],
+  [0, 2, 2, 4],
+  [1, 0, 2, 2],
+  [0, 1, 1, 2],
+]
 
 export async function readPNG(file: Blob) {
   if (file.size > MAX_BYTES) throw new Rejection('This file exceeds the 32 MiB limit.')
   checkHeader(new Uint8Array(await file.slice(0, 33).arrayBuffer()))
   const bytes = new Uint8Array(await file.arrayBuffer())
   const compressed = imageStream(bytes)
-  const passes = bytes[28] === 1 ? adam7 : [[0,0,1,1]]
+  const passes = bytes[28] === 1 ? adam7 : [[0, 0, 1, 1]]
   const filters = passes.reduce((n, [, , , dy]) => n + HEIGHT / dy, 0)
   const scan = await inflate(compressed, WIDTH * HEIGHT * 3 + filters)
   const rgba = new Uint8ClampedArray(WIDTH * HEIGHT * 4)
   let p = 0
-  for (const [x0,y0,dx,dy] of passes) {
+  for (const [x0, y0, dx, dy] of passes) {
     for (let y = y0; y < HEIGHT; y += dy) {
       const filter = scan[p++]
       if (filter > 4) throw new Rejection('The PNG uses an unknown scanline filter.')
@@ -108,8 +123,16 @@ export async function readPNG(file: Blob) {
           const left = x === x0 ? 0 : rgba[i - dx * 4]
           const up = y === y0 ? 0 : rgba[i - dy * WIDTH * 4]
           const corner = x === x0 || y === y0 ? 0 : rgba[i - (dy * WIDTH + dx) * 4]
-          const prediction = filter === 0 ? 0 : filter === 1 ? left : filter === 2 ? up
-            : filter === 3 ? (left + up) >> 1 : paeth(left, up, corner)
+          const prediction =
+            filter === 0
+              ? 0
+              : filter === 1
+                ? left
+                : filter === 2
+                  ? up
+                  : filter === 3
+                    ? (left + up) >> 1
+                    : paeth(left, up, corner)
           rgba[i] = (scan[p++] + prediction) & 255
         }
         rgba[start + 3] = 255

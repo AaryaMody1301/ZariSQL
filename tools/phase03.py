@@ -172,6 +172,8 @@ def generate(out, seed):
                 (date.fromisoformat(d), row) for d, row in report["rows"].items()
             ]
             (out / f"{key}.csv").write_bytes(csv_bytes(columns, verified))
+            with panel.crop((128, 192, 256, 320)).convert("RGBA") as tile:
+                (out / f"{key}.rgba").write_bytes(tile.tobytes())
             (out / f"{key}.json").write_text(
                 json.dumps(enrich(report, panel)), encoding="utf-8"
             )
