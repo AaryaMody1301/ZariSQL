@@ -1,0 +1,84 @@
+{
+  "seed": 731003,
+  "node": "v24.22.3",
+  "chromium": "156.0.8078.79",
+  "panels": [
+    {
+      "case": "weather",
+      "year": 2072,
+      "layout": 2,
+      "dates": 366,
+      "verified": 366,
+      "fields": 1464,
+      "nulls": 101,
+      "pairs": 172,
+      "issues": 0,
+      "mismatches": 0
+    },
+    {
+      "case": "factory",
+      "year": 2099,
+      "layout": 2,
+      "dates": 365,
+      "verified": 365,
+      "fields": 1460,
+      "nulls": 126,
+      "pairs": 172,
+      "issues": 0,
+      "mismatches": 0
+    },
+    {
+      "case": "pilot",
+      "year": 2100,
+      "layout": 1,
+      "dates": 365,
+      "verified": 365,
+      "fields": 1460,
+      "nulls": 121,
+      "pairs": 172,
+      "issues": 0,
+      "mismatches": 0
+    },
+    {
+      "case": "limits",
+      "year": 2031,
+      "layout": 2,
+      "dates": 365,
+      "verified": 365,
+      "fields": 1460,
+      "nulls": 4,
+      "pairs": 172,
+      "issues": 0,
+      "mismatches": 0
+    },
+    {
+      "case": "signed",
+      "year": 2032,
+      "layout": 2,
+      "dates": 366,
+      "verified": 366,
+      "fields": 1464,
+      "nulls": 4,
+      "pairs": 172,
+      "issues": 0,
+      "mismatches": 0
+    },
+    {
+      "case": "damage",
+      "year": 2067,
+      "layout": 2,
+      "dates": 365,
+      "verified": 361,
+      "fields": 1444,
+      "nulls": 109,
+      "pairs": 156,
+      "issues": 8,
+      "mismatches": 0
+    }
+  ],
+  "freshContexts": 6,
+  "nativeTileBytesCompared": 393216,
+  "rejected": 12,
+  "requestsAfterBootForLocalFiles": 0,
+  "samplesOnRequest": 2
+}

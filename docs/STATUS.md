@@ -1,6 +1,11 @@
 # ZariSQL status
 
-**Phase 02 · PASS.** The [visible format verification](#phase-02-visible-format)
+**Phase 03 · PASS.** The independent [browser reader](BROWSER.md)
+decoded both profiles. [The recorded run](phase-03.json) matched
+the Python reference and verified CSV for all six cases, with no
+local-file requests after startup. See [verification](#phase-03-browser-decoder).
+
+The [Phase 02 visible format verification](#phase-02-visible-format)
 passed 368 offline tests. Each of the [three originals](../artwork/phase02/)
 and its RGB-only rebuild matched all fields, dates and control pairs.
 See the [layout specification](FORMAT.md) and [measured results](../artwork/phase02/verification.json).
@@ -1257,3 +1262,158 @@ Additional spend was ₹0. No open Phase 02 gaps remain. Native Windows
 was untested. Only upright, unscaled digital originals are supported.
 CRC checks cannot authenticate a source. The browser decoder and
 reinforced mode are future work. Next prompt is `Phase_03_Browser_Decoder.txt`.
+
+## Phase 03 browser decoder
+
+The starting revision was `514dd43` on `main`. The [pilot GO](FEASIBILITY.md),
+[recorded replay](day-05.json) and [Phase 02 evidence](#phase-02-visible-format)
+were present. The five Phase 02 outputs reproduced from the bundled
+tables and all 37 visible format tests passed. The base had no browser app.
+
+### Changes
+
+- `eb09590` added the [Vite project](../web/), local fonts, TypeScript
+  [PNG reader](../web/src/png.ts), [geometry](../web/src/geometry.ts),
+  [decoder](../web/src/reader.ts), [worker](../web/src/worker.ts),
+  [grid adapter](../web/src/table.ts), upload, inspector, sortable
+  table and verified exports. Only the two optional sample buttons
+  load sample PNGs. The reader entry point contains no sample inputs.
+- `ccf595c` completed the [browser harness](../web/test/cross.mjs),
+  native-pixel comparison and rejection tests. The [Python helper](../tools/phase03.py)
+  and [portable vectors](../tests/vectors/visible/reader.json) live
+  outside the browser build. The solver, reference reader, panel
+  format and original fixtures are unchanged.
+- The documentation follow-up adds the [user guide](BROWSER.md),
+  [Plant B screenshot](phase-03-reader.png), run report, README and
+  this record. No deployment or remote data acquisition was performed.
+
+### Reproduction
+
+The reference environment used Linux x86-64, Python 3.12.14, Pillow
+13.0.0, Node 24.22.3, npm 11.19.1 and Chromium 156.0.8078.79.
+Vite 8.4.6, TypeScript 5.9.3 and Playwright Core 1.66.1 are pinned
+in the [lockfile](../web/package-lock.json). Prepare the [Python environment](../README.md#reproducible-setup)
+and cache the locked dependencies with `npm ci --ignore-scripts --no-audit --no-fund`
+in `web/` once. Browser tests use installed Chromium and bundled fonts.
+Run from the repository root with the virtual environment active.
+
+```sh
+set -euo pipefail
+export PYTHONHASHSEED=0 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+TMPDIR="$(mktemp -d)"
+export TMPDIR
+trace_run() {
+    local path="$TMPDIR/$1.trace"
+    shift
+    strace -f -qq -yy -e trace=network -e signal=none -o "$path" "$@"
+}
+git diff --check 514dd43 HEAD
+mkdir "$TMPDIR/base" "$TMPDIR/clean" "$TMPDIR/final"
+git archive 514dd43 | tar -xf - -C "$TMPDIR/base"
+git archive eb09590 | tar -xf - -C "$TMPDIR/clean"
+git archive ccf595c | tar -xf - -C "$TMPDIR/final"
+cd "$TMPDIR/base"
+trace_run phase02 python -B -m tools.phase02 --out "$TMPDIR/rebuild"
+diff -qr artwork/phase02 "$TMPDIR/rebuild"
+trace_run base python -B -m pytest -q -p no:cacheprovider -W error tests/test_visible_format.py
+cd "$TMPDIR/clean"
+trace_run suite python -B -m pytest -q -p no:cacheprovider -W error
+trace_run replay python -B -m tools.day05 > "$TMPDIR/replay.json"
+python -B - "$TMPDIR/replay.json" <<'PY'
+import json, sys
+from pathlib import Path
+
+def normalized(path):
+    d = json.loads(Path(path).read_text())
+    for group in d["measurements"]:
+        for item in group["formats"]:
+            del item["encode_ms"], item["decode_ms"]
+    return d
+
+assert normalized(sys.argv[1]) == normalized("docs/day-05.json")
+PY
+cd "$TMPDIR/final"
+python -m pip check
+python -B -S -m tools.smoke
+python -B -m zarisql validate
+python -m ruff check --no-cache .
+python -m ruff format --no-cache --check .
+trace_run final-suite python -B -m pytest -q -p no:cacheprovider -W error
+if grep -hv 'sendfile(' "$TMPDIR"/*.trace; then exit 1; fi
+cd web
+npm ci --offline --ignore-scripts --no-fund --no-audit
+SEED=731003 npm --offline run cross > "$TMPDIR/final-cross.log" 2>&1
+sed -n '/^{$/,$p' "$TMPDIR/final-cross.log" > "$TMPDIR/report.json"
+SEED=946391 node test/cross.mjs > "$TMPDIR/second-cross.log" 2>&1
+```
+
+### What the browser checks established
+
+The [saved run](phase-03.json) used six fresh Chromium contexts at
+`/ZariSQL/`. Playwright intercepted the static assets, then disabled
+networking. The harness opened RGB-only PNGs with misleading randomized
+filenames. It compared each PNG with both bundled sample files to verify
+that none was bundled. Expected tables stayed in the parent process.
+Only after the context closed did the runner compare the downloads
+with Python, including the complete evidence and all four typed grids.
+
+| Seed 731003 case | Calendar dates | Verified fields | Source nulls | Usable control pairs | Issues |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Synthetic weather 2072 | 366 | 1,464 | 101 | 172 | 0 |
+| Synthetic factory values with custom origin 2099 | 365 | 1,460 | 126 | 172 | 0 |
+| Layout 1 synthetic weather 2100 | 365 | 1,460 | 121 | 172 | 0 |
+| Factory vectors 2031 | 365 | 1,460 | 4 | 172 | 0 |
+| Weather vectors 2032 | 366 | 1,464 | 4 | 172 | 0 |
+| Damaged synthetic factory 2067 | 365 | 1,444 | 109 | 156 | 8 |
+| **Total** | **2,192** | **8,752** | **465** | **1,016** | **8** |
+
+There were zero mismatches in the six JSON and CSV comparisons.
+All 393,216 bytes across six native January 1 crops matched Pillow.
+The weather vector reached −31,000 and the factory vector reached
+126,914 at count 31. Four damaged dates were withheld. A whole-tile
+erasure, broken stitch, failed check and forbidden downtime remained
+distinct. Four separate borders had a capacity error, disagreement,
+bad symbol or failed check. No repair was attempted.
+
+The interactive checks covered keyboard selection, drag and drop,
+sorting, 4× zoom, cancellation, overlapping reads, file replacement,
+clearing, CSV and JSON downloads and 12 rejected inputs. Local files
+triggered zero requests after startup. The two sample buttons each
+requested exactly one intercepted PNG. A separate loopback Vite preview
+served the HTML, JavaScript and CSS at `/ZariSQL/`. Desktop and narrow
+Chromium layouts were inspected. No physical mobile device was tested.
+
+Seed `946391` repeated all six comparisons and interaction checks.
+It produced 466 checked source nulls and again matched every field,
+grid, control, tile and export. The four non-vector calendars draw
+independent seeds in each run. All test calendars are synthetic,
+including the one labelled custom to exercise that origin code.
+
+### Corrections and handoff
+
+An early replacement test found that a fatal marker error printed the
+rejected calendar's year after resetting the display. It was derived
+from the incoming header. The reader now gives the month and day of
+the fault, and the unchanged stale-state assertion passed on rerun.
+Initial Ruff findings in the new Python helper were corrected.
+
+The 12 Node tests passed with no failures or skips. They covered
+PNG bounds, checksums, truncation, extra bytes, decompression limits,
+Adam7 passes, Gregorian leap rules, both old four-hole witnesses,
+out-of-range codes with valid checks and exact CSV reproduction for
+all three Phase 01 tables. The [Day 5 replay](day-05.json) matched
+every recorded result apart from elapsed times. All 15 SQL answers
+held and the two four-hole completions stayed indistinguishable.
+
+**PASS.** Both clean archive runs passed 368 Python tests with zero
+failures or skips (179.49 s at `eb09590`, 189.20 s at `ccf595c`).
+Dependency, smoke, CSV validation, type, production build, Ruff,
+formatting and diff checks passed. The traced Python commands showed
+only local `sendfile` copies, with 6,038 for each full suite, 1,084
+for the focused baseline and 8,405 for the replay. The Phase 02 build
+trace was empty. Browser request checks were separate from syscall tracing.
+
+No Phase 03 blocker remains. Firefox, Safari, native Windows and physical
+devices were untested. The browser reads basic panels only and leaves
+lost values unresolved. Additional spend was ₹0. Next prompt is
+`Phase_04_Recovery_Lab.txt`.

@@ -2,6 +2,29 @@
 
 ZariSQL explores which SQL results can still be proven when parts of a dataset are missing.
 
+## Phase 03 browser decoder
+
+The [browser reader](docs/BROWSER.md) reads basic layout 1 and 2 PNGs
+locally. Use Node 22.18+ and npm to build and serve the app from this checkout.
+Python is only needed for the independent comparison.
+
+```sh
+cd web
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+npm run preview -- --host 127.0.0.1
+```
+
+Open `http://127.0.0.1:4173/ZariSQL/` at the port Vite prints. Select
+**Choose PNG**, drop an original, or request a sample. Choose a date
+and a petal to see its 12 stitches. CSV and JSON contain verified rows
+in the original integer units. The reader flags missing or damaged
+evidence and leaves recovery for a later phase.
+
+**Anyone with a decoder can read the exported artwork.** Keep sensitive
+data out of it. See the [offline comparison](docs/BROWSER.md#cross-language-test)
+and [measured results](docs/phase-03.json).
+
 ## Phase 02 · Read a year from visible stitches
 
 Download a **5120 × 1920** original and open it at full size. Find the month
