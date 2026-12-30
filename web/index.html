@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <title>ZariSQL · Panel decoder</title>
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <path id="leaf" d="M0-45Q-24-23 0-5Q24-23 0-45Z"/>
+    <g id="rosette">
+      <use href="#leaf"/><use href="#leaf" transform="rotate(90)"/>
+      <use href="#leaf" transform="rotate(180)"/><use href="#leaf" transform="rotate(270)"/>
+    </g>
+    <symbol id="mark" viewBox="-47 -47 94 94">
+      <use href="#rosette" fill="#ce8c36" transform="rotate(45) scale(.86)"/>
+      <use href="#rosette" fill="#222852"/>
+      <circle r="8" fill="#f5bd5c" stroke="#fffdf8" stroke-width="3"/>
+    </symbol>
+    <g id="thread">
+      <path d="M0-51Q-24-37 0-8Q24-37 0-51Z" fill="var(--petal)"/>
+      <path d="M0-45Q-13-32 0-13Q13-32 0-45Z" fill="var(--silk)"/>
+      <path d="M0-37V-19M-4-31L0-27L4-31M-4-25L0-21L4-25" fill="none" stroke="#ffe0a0" stroke-width="1.8"/>
+      <path d="M16-40Q31-37 26-25Q18-18 18-27Q19-31 22-29M11-17Q31-7 31-23" fill="none"/>
+      <path d="M0-54L3-57L0-60L-3-57Z" fill="#ffe3a8"/>
+    </g>
+    <g id="quarter"><use href="#thread"/><use href="#thread" transform="rotate(90)"/></g>
+    <g id="repeat" stroke="#e6b158" stroke-width="1">
+      <rect x="-60" y="-60" width="120" height="120" stroke="none" fill="var(--silk)"/>
+      <path d="M0-59L59 0L0 59L-59 0Z" fill="var(--ground)" stroke-width="2"/>
+      <path d="M0-55L55 0L0 55L-55 0Z" fill="none" stroke-dasharray="1.5 3"/>
+      <circle r="43" stroke="#c9863c" fill="none" stroke-dasharray="2 3" stroke-width="2"/>
+      <use href="#rosette" transform="rotate(45) scale(1.13)" fill="var(--ground)"/>
+      <use href="#rosette" transform="rotate(45) scale(.8)" fill="var(--accent)"/>
+      <use href="#rosette" transform="rotate(45) scale(.57)" fill="#f4c577"/>
+      <use href="#quarter"/><use href="#quarter" transform="rotate(180)"/>
+      <circle r="11" fill="var(--accent)" stroke="#f6cb78" stroke-width="2"/>
+      <path d="M0-7L7 0L0 7L-7 0Z" fill="#ffe9ad"/>
+      <g fill="#fbd57c" stroke="none">
+        <circle cx="-46" cy="-46" r="3"/><circle cx="46" cy="-46" r="3"/>
+        <circle cx="46" cy="46" r="3"/><circle cx="-46" cy="46" r="3"/>
+      </g>
+    </g>
+    <symbol id="swatch" viewBox="-86 -54 172 108" preserveAspectRatio="xMidYMid slice">
+      <use href="#repeat"/><use href="#repeat" x="120"/><use href="#repeat" x="-120"/>
+      <g fill="#e6b158" stroke="#fee0a2" stroke-width=".65">
+        <use href="#rosette" transform="translate(60 -60) rotate(45) scale(.61)"/>
+        <use href="#rosette" transform="translate(-60 -60) rotate(45) scale(.61)"/>
+        <use href="#rosette" transform="translate(60 60) rotate(45) scale(.61)"/>
+        <use href="#rosette" transform="translate(-60 60) rotate(45) scale(.61)"/>
+      </g>
+    </symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M2 18V5q0-1 1-1h6l3 3h8q1 0 1 1v3M2 19l3-8h18l-3 9H3Z"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  </defs>
+</svg>
+<header>
+  <div class="wrap bar">
+    <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>ZariSQL</div>
+    <div class="nav">
+      <span class="local"><svg aria-hidden="true"><use href="#lock"/></svg>Local only</span>
+      <button id="guide"><svg aria-hidden="true"><use href="#book"/></svg>Format guide</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <input hidden type="file" id="file" accept="image/png,.png" aria-label="Choose a PNG panel">
+  <div role="alert" id="error" hidden></div>
+  <div role="status" id="live" class="sr"></div>
+  <section id="landing">
+    <h1 tabindex="-1">Panel decoder</h1>
+    <p class="lead">Read a year of data from the visible stitches of a ZariSQL panel.</p>
+    <div class="start">
+      <div id="drop" class="card">
+        <div class="target">
+          <svg class="upload" viewBox="0 0 108 90" aria-hidden="true">
+            <rect x="22" y="13" width="60" height="64" rx="7" transform="rotate(-10 52 44)" fill="#f7dfaa" stroke="#cc8c36" stroke-width="2"/>
+            <rect x="30" y="14" width="60" height="64" rx="7" transform="rotate(7 60 46)" fill="#fffdf9" stroke="#20284c" stroke-width="2.4"/>
+            <path d="M60 58V34M49 45l11-11 11 11M45 59v5h30v-5" stroke="#20284c" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+            <path d="M18 48q0 9 7 9-7 0-7 9 0-9-7-9 7 0 7-9M92 4q0 8 7 8-7 0-7 8 0-8-7-8 7 0 7-8" fill="#c38732"/>
+          </svg>
+          <h2>Drop your panel here</h2>
+          <p>Original PNG · 5120 × 1920 px · Up to 32 MiB</p>
+          <button class="primary" id="pick"><svg aria-hidden="true"><use href="#folder"/></svg>Choose PNG</button>
+        </div>
+      </div>
+      <aside class="samples">
+        <h2>Try a sample</h2>
+        <button class="card sample" id="surat">
+          <svg class="swatch" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><use href="#swatch" width="100%" height="100%"/></svg>
+          <span><strong>Surat weather</strong><small>2025 · Archived weather</small></span>
+          <svg aria-hidden="true"><use href="#next"/></svg>
+        </button>
+        <button class="card sample" id="factory">
+          <svg class="swatch lac" aria-hidden="true"><use href="#swatch" width="100%" height="100%"/></svg>
+          <span><strong>Plant A</strong><small>2025 · Synthetic factory</small></span>
+          <svg aria-hidden="true"><use href="#next"/></svg>
+        </button>
+      </aside>
+    </div>
+  </section>
+  <section id="busy" hidden class="card">
+    <h2>Reading the stitches…</h2><progress aria-label="Reading PNG"></progress>
+    <button id="cancel">Cancel</button>
+  </section>
+  <section id="result" hidden></section>
+  <div class="notes">
+    <div><svg aria-hidden="true"><use href="#lock"/></svg><span><strong>Processed on this device</strong>Your panel stays in this tab. No file is uploaded.</span></div>
+    <div><svg aria-hidden="true"><use href="#eye"/></svg><span><strong>Readable by design</strong>Anyone with a decoder can read the exported artwork.</span></div>
+  </div>
+</main>
+<dialog aria-labelledby="guideTitle">
+  <form method="dialog"><button aria-label="Close guide">×</button></form>
+  <h2 id="guideTitle">Format guide</h2>
+  <p>Use an original 5120 × 1920 RGB PNG, up to 32 MiB, upright with its pallu on the right. Layouts 1 and 2 with basic controls are supported.</p>
+  <h3>One flower per day</h3>
+  <p>Months run down the left and days across the top. Each petal has 12 stitches. Read clockwise from north. A down-right stitch is 0 and an up-right stitch is 1.</p>
+  <p><b>Weather</b> · 24, 72 and 168 hour forecasts, then the reference. Subtract 1000 from each code for tenths of °C.</p>
+  <p><b>Factory</b> · Units produced, inspected and rejected, then downtime in minutes. Counts use their codes directly.</p>
+  <h3>What passes the checks?</h3>
+  <p>4095 is a verified source null. A diamond marks a non-date. A solid tile is an erasure. Gold borders carry sums and valid counts by month and day. Local checks detect accidental changes. They cannot prove who made a panel.</p>
+  <p>Use the day buttons to inspect verified values or see why a row was withheld. No missing measurements are estimated.</p>
+</dialog>
+<template id="report">
+  <div class="summary">
+    <div><h1 tabindex="-1"></h1><p class="lead" id="subtitle"></p></div>
+    <div class="actions"><button id="replace">Open another</button><button id="clear">Clear</button></div>
+  </div>
+  <div id="checks" role="status"></div>
+  <details id="issues" hidden><summary>Review damaged areas</summary><ul></ul></details>
+  <div class="workspace">
+    <section class="card inspector" aria-label="Day inspector">
+      <div class="datebar"><button id="prev" aria-label="Previous day"><svg aria-hidden="true"><use href="#next"/></svg></button>
+        <h2 id="date" aria-live="polite"></h2><button id="nextDay" aria-label="Next day"><svg aria-hidden="true"><use href="#next"/></svg></button>
+      </div>
+      <div id="window" tabindex="0" role="region" aria-label="Native day tile. Use arrow keys to scroll when zoomed.">
+        <div id="tile"><canvas width="128" height="128" aria-label="Selected day stitches"></canvas><div id="outline"></div></div>
+      </div>
+      <div class="zoom"><span id="center"></span><div role="group" aria-label="Stitch magnification">
+        <button data-zoom="1">1×</button><button data-zoom="2" aria-pressed="true">2×</button><button data-zoom="4">4×</button>
+      </div></div>
+      <div id="petals" role="group" aria-label="Choose a petal"></div>
+      <div id="reading" aria-live="polite"></div>
+    </section>
+    <section class="card data" aria-label="Decoded data">
+      <div class="title"><h2>Daily readings</h2><div class="actions">
+        <button id="csv" aria-label="Download verified CSV"><svg aria-hidden="true"><use href="#down"/></svg>CSV</button>
+        <button id="json" aria-label="Download verified JSON and evidence"><svg aria-hidden="true"><use href="#down"/></svg>JSON</button>
+      </div></div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Sortable daily readings">
+        <table><caption class="sr">Measurements by day. Select a date to inspect its stitches or a column heading to sort.</caption>
+          <thead><tr></tr></thead><tbody></tbody>
+        </table>
+      </div>
+      <p class="hint" id="units"></p>
+    </section>
+  </div>
+  <p id="credit"></p>
+</template>
+</body>
+</html>
