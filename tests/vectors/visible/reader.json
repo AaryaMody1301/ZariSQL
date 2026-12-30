@@ -1,0 +1,29 @@
+{
+  "format": "zarisql-visible-2",
+  "signed": {
+    "year": 2032,
+    "february": [
+      { "codes": [0, 999, 1000, 2000], "values": [-1000, -1, 0, 1000] },
+      { "codes": [1000, 1000, 1000, 1000], "values": [0, 0, 0, 0] },
+      { "codes": [4095, 4095, 4095, 4095], "values": [null, null, null, null] },
+      { "codes": [1302, 1296, 1256, 1299], "values": [302, 296, 256, 299] }
+    ],
+    "january": [[-31000, 31], [-31, 31], [0, 31], [31000, 31]],
+    "padding": 6
+  },
+  "limits": {
+    "year": 2031,
+    "february": [
+      { "codes": [4094, 4094, 4094, 1440], "values": [4094, 4094, 4094, 1440] },
+      { "codes": [0, 0, 0, 0], "values": [0, 0, 0, 0] },
+      { "codes": [4095, 4095, 4095, 4095], "values": [null, null, null, null] },
+      { "codes": [120, 100, 10, 24], "values": [120, 100, 10, 24] }
+    ],
+    "january": [[126914, 31], [126914, 31], [126914, 31], [44640, 31]],
+    "padding": 7
+  },
+  "february1": { "center": [192, 384], "tips": [[192, 335], [241, 384], [192, 433], [143, 384]] },
+  "february30": { "center": [3904, 384], "state": "padding" },
+  "month1": { "center": [4160, 256], "axis": "month", "index": 1, "state": "checked" },
+  "day31": { "center": [4032, 1792], "axis": "day", "index": 31, "state": "checked" }
+}
