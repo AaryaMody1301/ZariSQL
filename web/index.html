@@ -107,6 +107,11 @@
         </button>
       </aside>
     </div>
+    <section class="card lab intro">
+      <div><h2>Can you recover July?</h2>
+        <p>Try the same synthetic weather year with two kinds of protection. Erase July, then reset and erase four days.</p></div>
+      <div class="actions"><button id="basic">Basic</button><button id="reinforced">Reinforced W1</button></div>
+    </section>
   </section>
   <section id="busy" hidden class="card">
     <h2>Reading the stitches…</h2><progress aria-label="Reading PNG"></progress>
@@ -121,7 +126,7 @@
 <dialog aria-labelledby="guideTitle">
   <form method="dialog"><button aria-label="Close guide">×</button></form>
   <h2 id="guideTitle">Format guide</h2>
-  <p>Use an original 5120 × 1920 RGB PNG, up to 32 MiB, upright with its pallu on the right. Layouts 1 and 2 with basic controls are supported.</p>
+  <p>Use an original 5120 × 1920 RGB PNG, up to 32 MiB, upright with its pallu on the right. Layouts 1 and 2 support basic controls. Layout 2 also supports reinforced W1 controls.</p>
   <h3>One flower per day</h3>
   <p>Months run down the left and days across the top. Each petal has 12 stitches. Read clockwise from north. A down-right stitch is 0 and an up-right stitch is 1.</p>
   <p><b>Weather</b> · 24, 72 and 168 hour forecasts, then the reference. Subtract 1000 from each code for tenths of °C.</p>
@@ -137,6 +142,33 @@
   </div>
   <div id="checks" role="status"></div>
   <details id="issues" hidden><summary>Review damaged areas</summary><ul></ul></details>
+  <section class="card lab" aria-label="Recovery lab">
+    <div class="title"><h2>Recovery lab</h2><div class="actions">
+      <button id="resetLab">Reset</button><button id="replay">Replay</button>
+      <button id="png">Save copy as PNG</button><button id="proof">Evidence JSON</button>
+    </div></div>
+    <p>Erase whole tiles and their checks on a copy. A broken PNG file may fail to open. Your original stays unchanged.</p>
+    <div class="actions">
+      <label>Target date <input type="date" id="target"></label>
+      <button id="one">Erase day</button><button id="month">Erase month</button>
+      <button id="four">Erase four · Jun &amp; Jul 10–11</button>
+      <button id="flip">Flip reading bit</button>
+    </div>
+    <div class="actions">
+      <label>Seed <input id="seed" type="number" min="0" max="4294967295" value="42"></label>
+      <button id="random">Erase 12 random days</button>
+      <button id="breakMonth">Break month border</button>
+      <button id="breakDay">Break day border</button>
+      <button id="breakW">Break W1 border</button>
+    </div>
+    <div class="evidence">
+      <strong tabindex="-1" id="outcome" role="status"></strong>
+      <p id="witness"></p><p id="values"></p><p id="aggregate"></p>
+    </div>
+    <details><summary>How to read this result</summary>
+      <p id="scope"></p><p id="logic"></p><p id="history"></p>
+    </details>
+  </section>
   <div class="workspace">
     <section class="card inspector" aria-label="Day inspector">
       <div class="datebar"><button id="prev" aria-label="Previous day"><svg aria-hidden="true"><use href="#next"/></svg></button>

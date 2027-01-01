@@ -91,8 +91,13 @@ repeats this example with a masked table and visible pixels.
   includes every real date covered by its totals, even if entirely lost.
 - `report_evidence` converts a checked [reader report](FORMAT.md#reader-output).
   It requires every real date and checks the per-field evidence against
-  the visible rows. W1 needs the separate [W1 reader](../zarisql/weighted.py)
+  the visible rows. Layout 2 selects W1 from its header.
+  Only the layout 1 pilot needs a [separate reader](../zarisql/weighted.py)
   and explicit `version="W1"`. The reader never imports the solver.
+  If an ordinary month fails, the calendar adapter uses its surviving
+  W1 packet only to veto contradictions. Check the remaining weighted
+  validity against attainable day subsets and the remaining amount
+  against field bounds. An orphan packet cannot initiate a repair.
 - When a checked border disagrees with a fully visible group, the adapter
   uses the disputed pairs only to check that group. A duplicate, a group
   with any gaps or an alleged mismatch that actually agrees is invalid
@@ -121,8 +126,14 @@ integers. Implementations must preserve exact intermediate arithmetic.
 and declare their column order. Each trace entry is
 `[axis, index, residual_sum, residual_count]` with weighted remainders
 appended for W1. The [test](../tests/test_core_vectors.py) solves the inputs
-in both orders before reading expectations. These cases define a parity
-target for a future browser implementation.
+in both orders before reading expectations. The [TypeScript solver](../web/src/solve.ts)
+implements this same contract for safe integer inputs and intermediates.
+It rejects overflow. Both solvers check attainable weighted validity
+for sparse day subsets up to position 31. The [browser tests](../web/test/recovery.test.mjs)
+replay these cases in both orders and compare small W1 pairs against
+independent enumeration. To reproduce a deduction, take each trace group
+and the direct or earlier-round findings in it. The lab explicitly lists
+these coordinates in the evidence download.
 
 The local wheel contains only `zarisql/core/*.py` and package metadata.
 The [isolation test](../tests/test_core_isolation.py) checks this boundary

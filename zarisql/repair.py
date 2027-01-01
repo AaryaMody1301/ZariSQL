@@ -26,9 +26,40 @@ class CalendarEvidence:
     fields: tuple[Grid, ...]
     legacy_conflicts: tuple[Group, ...] = ()
 
+    # W1 without its ordinary partner can veto a proposed completion.
+    unpaired: tuple[tuple[int, tuple[Pair, ...]], ...] = ()
+
     def recover(self) -> dict[date, tuple[Finding, ...]]:
         """Apply profile constraints after independent numeric deductions."""
         results = [solve(grid) for grid in self.fields]
+        for month, pairs in self.unpaired:
+            for grid, field, (total, valid) in zip(
+                self.fields, results, pairs, strict=True
+            ):
+                possible = 1
+                for (m, day), finding in field.items():
+                    if m != month:
+                        continue
+                    if finding.state not in ("direct", "recovered"):
+                        possible |= possible << day
+                    elif finding.value is not None:
+                        total -= day * finding.value
+                        valid -= day
+                if (
+                    not 0 <= valid <= 496
+                    or not (possible >> valid) & 1
+                    or not grid.domain.minimum * valid
+                    <= total
+                    <= grid.domain.maximum * valid
+                ):
+                    for point, finding in field.items():
+                        if point[0] == month or isinstance(grid.cells[point], Gap):
+                            field[point] = Finding(
+                                "inconsistent",
+                                grid.cells[point],
+                                (("row", month),),
+                                reason="unpaired weighted control disagrees",
+                            )
         if self.legacy_conflicts:
             # Older reports lack the pairs needed to identify which fields
             # disagree. Withhold the disputed groups and all inferences.
@@ -163,13 +194,15 @@ def report_evidence(report: dict, *, version="basic") -> CalendarEvidence:
     ):
         raise ValueError("unsupported reader header version")
     if header.get("version") == 2:
+        if header.get("protection") == "reinforced" and version == "basic":
+            version = "W1"
         name = header.get("series")
         if (
             not isinstance(name, str)
             or name not in SERIES
             or SERIES[name].profile != profile
-            or header.get("protection") != "basic"
-            or version != "basic"
+            or header.get("protection")
+            != ("reinforced" if version == "W1" else "basic")
             or type(header.get("bits")) is not int
             or header["bits"] != 12
             or not isinstance(header.get("fields"), list)
@@ -230,8 +263,16 @@ def report_evidence(report: dict, *, version="basic") -> CalendarEvidence:
     if version not in ("basic", "W1") or ("weighted" in report) != (version == "W1"):
         raise ValueError("control version does not match reader")
     weighted = dict(_blocks("month", report["weighted"])) if version == "W1" else None
+    unpaired = ()
+    if weighted is not None and header.get("version") == 2:
+        unpaired = tuple(
+            (m, v) for (axis, m), v in weighted.items() if (axis, m) not in groups
+        )
+        if any(not 1 <= m <= 12 or len(pairs) != 4 for m, pairs in unpaired):
+            raise ValueError("invalid unpaired weighted control")
+        weighted = {k: v for k, v in weighted.items() if k in groups}
     table = table_evidence(profile, cells, groups, weighted=weighted)
-    return replace(table, legacy_conflicts=legacy) if legacy else table
+    return replace(table, legacy_conflicts=legacy, unpaired=unpaired)
 
 
 def recover_fields(

@@ -141,3 +141,41 @@ export async function readPNG(file: Blob) {
   }
   return rgba
 }
+
+// Re-encode only RGB samples. No canvas conversion, metadata or previous IDATs.
+function chunk(type: string, bytes: Uint8Array) {
+  const out = new Uint8Array(bytes.length + 12)
+  const view = new DataView(out.buffer)
+  view.setUint32(0, bytes.length)
+  out.set(new TextEncoder().encode(type), 4)
+  out.set(bytes, 8)
+  let crc = -1
+  for (const byte of out.subarray(4, -4)) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255]
+  view.setUint32(out.length - 4, ~crc)
+  return out
+}
+
+export async function writePNG(pixels: Uint8ClampedArray) {
+  const header = new Uint8Array(13)
+  const view = new DataView(header.buffer)
+  view.setUint32(0, WIDTH)
+  view.setUint32(4, HEIGHT)
+  header.set([8, 2], 8)
+  const scan = new Uint8Array((WIDTH * 3 + 1) * HEIGHT)
+  let index = 0
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (i % (WIDTH * 4) === 0) index++ // filter 0
+    for (let j = 0; j < 3; j++) scan[index++] = pixels[i + j]
+  }
+  const compressed = new Blob([scan]).stream().pipeThrough(new CompressionStream('deflate'))
+  const data = new Uint8Array(await new Response(compressed).arrayBuffer())
+  return new Blob(
+    [
+      new Uint8Array(signature),
+      chunk('IHDR', header),
+      chunk('IDAT', data),
+      chunk('IEND', new Uint8Array()),
+    ],
+    { type: 'image/png' },
+  )
+}

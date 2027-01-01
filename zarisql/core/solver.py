@@ -73,6 +73,15 @@ def _check_moments(positions, ordinary, weighted, bounds):
         sum(positions[:count]) <= validity <= sum(positions[len(positions) - count :])
     ):
         raise ValueError("impossible weighted validity")
+    # Extrema alone miss gaps such as selecting two of days 1, 3, 5
+    # with a claimed position sum of 5. Bound subset work for sparse grids.
+    if 1 < count < len(positions) and len(positions) <= 31 and positions[-1] <= 31:
+        possible = [1] + [0] * count
+        for position in positions:
+            for k in range(count, 0, -1):
+                possible[k] |= possible[k - 1] << position
+        if not (possible[count] >> validity) & 1:
+            raise ValueError("impossible weighted validity")
     if count == 1 and (validity not in positions or moment != validity * total):
         raise ValueError("impossible weighted singleton")
     # Deviations from each bound all have the same sign. Their weighted

@@ -42,7 +42,7 @@ def _identity(pixels, body, profile):
         mark = [bit(pixels, x, y) for x, y in compass]
     except DecodeError as exc:
         raise DecodeError("invalid_header", "unreadable orientation mark") from exc
-    if mark != [1, 1, 0, 1, 0, 0, 1, 0]:
+    if mark != [1, 1, 0, 1, 0, 0, 1, body[9] - 1]:
         raise DecodeError("invalid_header", "wrong orientation mark")
     target = (
         int.from_bytes(body[11:13], signed=True),
@@ -68,7 +68,8 @@ def _header(pixels) -> tuple[bytes, dict]:
         or body[4] not in (1, 2)
         or body[5] not in _DESCRIPTORS
         or not 1 <= year <= 9999
-        or body[9:11] != b"\x01\x0c"
+        or body[10] != 12
+        or body[9] not in ((1, 2) if body[4] == 2 else (1,))
     ):
         raise DecodeError(
             "invalid_header", "unsupported signature, flags, profile, year or bit width"
@@ -92,7 +93,7 @@ def _header(pixels) -> tuple[bytes, dict]:
         "year": year,
         "fields": fields,
         **identity,
-        "protection": "basic",
+        "protection": "reinforced" if body[9] == 2 else "basic",
         "bits": body[10],
     }
 
@@ -142,6 +143,27 @@ def _control(body: bytes, profile: str, group: list) -> tuple[list, str | None]:
             mismatch = mismatch or f"{field} disagrees with intact cells"
         pairs.append([total, count])
     return pairs, mismatch
+
+
+def read_weighted(body, profile, length, month):
+    if body[:3] != b"W1" + bytes([month]) or body[-1] & 15:
+        raise DecodeError("invalid_control", "invalid W1 tag, month or alignment")
+    word = int.from_bytes(body[3:]) >> 4
+    pairs = []
+    for i, field in enumerate(FIELDS[profile]):
+        raw = word >> (31 * (3 - i))
+        validity = raw & 511
+        total = (raw >> 9) & 0x3FFFFF
+        if total >= 1 << 21:
+            total -= 1 << 22
+        low, high = field_bounds(profile, field)
+        if (
+            validity > length * (length + 1) // 2
+            or not low * validity <= total <= high * validity
+        ):
+            raise DecodeError("invalid_control", "weighted pair outside bounds")
+        pairs.append([total, validity])
+    return pairs
 
 
 def read_panel(source: BinaryIO) -> dict:
@@ -208,7 +230,41 @@ def read_panel(source: BinaryIO) -> dict:
                 else:
                     controls[axis][str(index)] = pairs
 
+        extra = {}
+        if meta["protection"] == "reinforced":
+            extra["weighted"] = {}
+            for m in range(1, 13):
+                try:
+                    packet = checked(pixels, 5056, 128 + 128 * m, BORDER, header)
+                    pairs = read_weighted(packet, profile, monthrange(year, m)[1], m)
+                except DecodeError as exc:
+                    issues.append(
+                        {"at": f"weighted/{m}", "code": exc.code, "detail": exc.detail}
+                    )
+                    continue
+                extra["weighted"][str(m)] = pairs
+                group = groups["month"][m]
+                if None not in group:
+                    for i, pair in enumerate(pairs):
+                        known = [
+                            (d, row[i])
+                            for d, row in enumerate(group, 1)
+                            if row[i] is not None
+                        ]
+                        if [
+                            sum(d * v for d, v in known),
+                            sum(d for d, v in known),
+                        ] != pair:
+                            issues.append(
+                                {
+                                    "at": f"weighted/{m}",
+                                    "code": "weighted_mismatch",
+                                    "detail": "weighted control disagrees with intact cells",
+                                }
+                            )
+                            break
     return {
+        **extra,
         "status": "damaged" if issues else "ok",
         "header": meta,
         "rows": rows,

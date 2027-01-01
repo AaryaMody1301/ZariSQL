@@ -3,7 +3,7 @@
 ## Run locally
 
 The [Vite app](../web/) needs a current browser with module workers,
-`DecompressionStream`, typed arrays and Canvas. The production build
+`DecompressionStream`, `CompressionStream`, typed arrays and Canvas. The production build
 includes the reader worker and local fonts. Serve the contents of
 `web/dist/` at `/ZariSQL/`. The [quick start](../README.md#phase-03-browser-decoder)
 uses Vite's loopback preview. Use HTTP for loading modules. Opening
@@ -25,7 +25,7 @@ The east petal begins at pixel (497, 256) and reads `001111101000`.
 
 1. Activate **Choose PNG** with Enter, drag a single PNG into the page, or
    select a sample. Only a sample button requests a PNG from the local
-   static assets. The samples are [Surat](../artwork/phase02/surat-2025.png)
+   static assets. The Phase 03 samples are [Surat](../artwork/phase02/surat-2025.png)
    and [synthetic plant A](../artwork/phase02/plant-a-2025.png).
    [Plant B](../artwork/phase02/plant-b-2025.png) also works as a local file.
 2. Check the profile, origin, year, valid time or local date, verified
@@ -89,10 +89,14 @@ the source identifiers in the header to select the attribution. See
 - Each of 43 `borders` gives its group, centre and check state. Unreadable
   blocks supply no constraints. A checked conflict with an intact group
   retains its disputed pairs in `issues`. The four `grids` preserve
-  the [portable basic grid contract](CORE.md#portable-cases-and-distribution),
+  the [portable grid contract](CORE.md#portable-cases-and-distribution),
   including `padding`, `erased` and `damaged`. As in the Python adapter,
   a disputed pair is a consistency constraint over its intact group.
-  No solver runs here.
+  A reinforced report also carries month weights. The disposable
+  worker runs the [numeric solver](../web/src/solve.ts) on these grids.
+  Raw exports keep the original observation states. See the
+  [recovery lab](RECOVERY.md#layout-2-recovery-lab) for the two synthetic
+  samples, loss controls and evidence download.
 
 ## Cross-language test
 

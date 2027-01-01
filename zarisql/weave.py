@@ -11,7 +11,7 @@ from PIL import Image
 from .contract import FACTORY, WEATHER, Record, Slot, build_grid, controls
 from .datasets import read_records
 from .legend import decorate
-from .stitches import border_bytes, day_bytes, header
+from .stitches import border_bytes, day_bytes, header, weighted_bytes
 from .textile import SILK, cloth
 
 PITCH = 128
@@ -76,9 +76,10 @@ def render(
     palette: str,
     *,
     series: str | None = None,
+    reinforced: bool = False,
 ) -> Image.Image:
     """Omit series only for the synthetic layout 1 pilot."""
-    meta = header(profile, year, series=series)
+    meta = header(profile, year, series=series, reinforced=reinforced)
     grid = build_grid(profile, year, records)
     padding = {
         (m, d)
@@ -88,16 +89,22 @@ def render(
     }
     image = cloth(palette, padding)
     if series is not None:
-        decorate(image, series, year, palette)
-        _sew(image, 64, 128, COMPASS, b"\xd2")
+        decorate(image, series, year, palette, reinforced)
+        _sew(image, 64, 128, COMPASS, b"\xd3" if reinforced else b"\xd2")
     for m, row in enumerate(grid):
         y = ORIGIN[1] + PITCH * m
+        if reinforced:
+            _sew(image, 5056, y, MEDALLION, weighted_bytes(meta, m + 1, row))
         for d, cell in enumerate(row):
             x = ORIGIN[0] + PITCH * d
             image.paste(STITCHES[int(cell is Slot.NON_DATE)], (x - 3, y - 3))
             if cell is not Slot.NON_DATE:
                 packet = day_bytes(
-                    profile, date(year, m + 1, d + 1), cell, series=series
+                    profile,
+                    date(year, m + 1, d + 1),
+                    cell,
+                    series=series,
+                    reinforced=reinforced,
                 )
                 _sew(image, x, y, MOTIF, packet)
 

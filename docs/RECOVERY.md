@@ -5,6 +5,74 @@ missing date. The experiment covers these addressable erasures. It needs
 a checked header and reliable border groups. It does not repair a file
 that the PNG reader cannot open.
 
+## Layout 2 recovery lab
+
+Use the [local app](../README.md#phase-03-browser-decoder). The **Basic**
+and **Reinforced W1** buttons load separately encoded synthetic weather
+panels from [the lab directory](../web/public/lab/). Both start with
+witness A below. W1 uses the [layout 2 header and rail](FORMAT.md#w1-for-layout-2).
+Earlier layout 1 examples and their pilot packet conventions follow
+in the rest of this guide.
+
+1. Open **Basic**. With July 10 selected, choose **Erase month**. Each
+   day column has one hole. Its remaining sum and count restore all 124
+   fields. Break the day border for July 10. The month total now recovers
+   July 10 after the other 30 days return.
+2. **Reset**, then **Erase four**. The four missing dates span the same
+   two months and two day columns. All 16 fields stall. The two verified
+   weather witnesses below prove opposite answers to the 34 °C question.
+   The lab checks the dates and residuals before showing this example.
+3. Keep June 10 selected. The June sum for the first field is still
+   exactly 9,824 tenths from the checked month border. **Break day border**
+   leaves that proof intact. **Break month border** as well. June 10
+   is now unconstrained on both axes. Changing that one value by a tenth
+   preserves every remaining control and changes June's sum. The lab
+   reports unknown. Its simple sum display uses a checked month control
+   or complete readings. Other cases can have proofs beyond this rule.
+4. Clear the session and open **Reinforced W1**. Erase the same four.
+   The extra equations recover 16 fields. Break June's W1 border.
+   July's equations and the day controls still suffice. Break July's
+   W1 border too and all 16 fields stall again.
+5. Try **Erase day**, or set an integer seed and erase 12 distinct direct
+   days. **Flip reading bit** changes one north stitch while leaving the
+   old check in place. That failed reading remains unavailable. A uniform
+   128 × 128 erasure replaces the entire motif including its local CRC.
+   Structural padding stays out of the selection.
+
+**Reset** opens the initial file unchanged. **Replay** reapplies recorded
+pixel edits to a fresh copy. A new edit after reset starts a new sequence.
+The interface holds the original blob for these operations. It writes
+a new RGB8 PNG, sends only those bytes to a new worker, then discards
+the worker. **Save copy as PNG** preserves the damage. Import it into a
+clean tab to repeat the inference without the edit history. A broken
+PNG container can prevent all reading.
+
+**Evidence JSON** contains the checked header, assumptions, issue locations,
+input grids, original observation states, all findings, supporting records
+per inference, edits and the selected first-field aggregate. Interpret
+coordinates and residuals using the [core contract](CORE.md#contract).
+The CSV and JSON in Daily readings still report direct observations only.
+A recovered source null has `state="recovered"` and `source_null=true`.
+An unavailable field has no established null status.
+
+### Measured comparison
+
+[Fourteen independent comparisons](phase-04.json) include both witnesses,
+the Phase 01 collections and a synthetic factory with direct and recovered
+nulls, zeros and a maximum month. All decisions preceded truth scoring.
+
+| Witness A, 2025 | Basic | Reinforced W1 |
+| --- | ---: | ---: |
+| Additional visible packet bytes | 0 | 252 |
+| Original PNG bytes | 1,546,206 | 1,498,063 |
+| July fields recovered / withheld | 124 / 0 | 124 / 0 |
+| Four-tile fields recovered / withheld | 0 / 16 | 16 / 0 |
+
+The 12 packets replace decoration within an unchanged canvas. For this
+particular image and compressor, the reinforced PNG occupies 48,143 fewer
+bytes. PNG size depends on pixel patterns. This measurement gives no
+general storage or recovery guarantee.
+
 ## Inspect a repair
 
 From the repository root, inspect the first field on July 10 in a saved
@@ -110,6 +178,8 @@ for the four selected forecasts only. Four losses in distinct columns can
 each be singletons.
 
 ## Separate weighted experiment
+
+This section describes the layout 1 pilot.
 
 The optional W1 experiment adds 12 medallions to a separate copy's
 decorative right rail **before** erasure. Each month holds a second pair

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 
 export const root = 'https://local.test/ZariSQL/'
 const assets = new Set(readdirSync('dist/assets').map((name) => 'assets/' + name))
+for (const name of ['basic', 'reinforced']) assets.add('lab/' + name + '.png')
 
 export const launch = () =>
   chromium.launch({

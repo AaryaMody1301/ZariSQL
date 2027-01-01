@@ -26,7 +26,7 @@ function identify(rgb: Uint32Array) {
   if (String.fromCharCode(...body.slice(0, 4)) !== 'ZARI' || (version !== 1 && version !== 2))
     throw new Rejection('Unknown signature or layout version. Use a layout 1 or 2 panel.')
   if (id !== 1 && id !== 2) throw new Rejection('Unknown domain profile.')
-  if (year < 1 || year > 9999 || protection !== 1 || bits !== 12)
+  if (year < 1 || year > 9999 || (protection !== 1 && !(version === 2 && protection === 2)) || bits !== 12)
     throw new Rejection('Unsupported year, protection mode or stitch width.')
   const names = temperature ? [...weather.slice(0, 3), 'era5'].map((n) => n + '_tenths_c') : factory
   const header: Header = {
@@ -39,7 +39,7 @@ function identify(rgb: Uint32Array) {
       scale: temperature ? 1 : 0,
     })),
     origin: ['', 'synthetic', 'real', 'custom'][origin],
-    protection: 'basic',
+    protection: protection === 2 ? 'reinforced' : 'basic',
     bits: 12,
   }
   if (version === 1) {
@@ -47,7 +47,8 @@ function identify(rgb: Uint32Array) {
     if (origin !== 1 || schema.some((v, i) => v !== body[11 + i]))
       throw new Rejection('Unsupported pilot fields or origin.')
   } else {
-    if (sample(rgb, [0, 0], compass)[0] !== 0xd2) throw new Rejection('Invalid orientation mark.')
+    if (sample(rgb, [0, 0], compass)[0] !== (protection === 2 ? 0xd3 : 0xd2))
+      throw new Rejection('Invalid orientation mark.')
     const site = body[17],
       source = body[18]
     const key = [id, origin, site, source].join('')
@@ -132,14 +133,16 @@ function readTile(table: Table, rgb: Uint32Array, body: number[], month: number,
   table.evidence[date] = values.map((v) => (v === null ? 'source_null' : 'value'))
 }
 
-export function unpackPairs(packet: Uint8Array): Pair[] {
-  let pos = 0
+export function unpackPairs(packet: Uint8Array, weighted = false): Pair[] {
+  let pos = weighted ? 24 : 0
   function take(width: number) {
     let n = 0
     for (let i = 0; i < width; i++, pos++) n = n * 2 + ((packet[pos >> 3] >> (7 - (pos % 8))) & 1)
     return n
   }
-  return Array.from({ length: 4 }, () => [take(32) | 0, take(5)])
+  return Array.from({ length: 4 }, () =>
+    weighted ? [(take(22) << 10) >> 10, take(9)] : [take(32) | 0, take(5)],
+  )
 }
 
 function readBorder(table: Table, rgb: Uint32Array, body: number[], axis: Axis, index: number) {
@@ -181,6 +184,45 @@ function readBorder(table: Table, rgb: Uint32Array, body: number[], axis: Axis, 
   table.controls[axis][index] = pairs
 }
 
+function readWeight(table: Table, rgb: Uint32Array, body: number[], month: number) {
+  const at = 'weighted/' + month
+  function reject(code: Exclude<Border['state'], 'checked'>, detail: string) {
+    table.issues.push({ at, code, detail })
+  }
+  let packet
+  try {
+    packet = sample(rgb, [5056, 128 + 128 * month], medallion)
+  } catch (e) {
+    if (!(e instanceof Rejection)) throw e
+    return reject('invalid_symbol', e.message)
+  }
+  if (!passes(packet, body)) return reject('bad_check', 'failed W1 check')
+  if (packet[0] !== 87 || packet[1] !== 49 || packet[2] !== month || packet[18] & 15)
+    return reject('invalid_control', 'invalid W1 tag, month or alignment')
+  const pairs = unpackPairs(packet, true)
+  const group = table.tiles.filter((t) => t.month === month && t.state !== 'padding')
+  let mismatch = false
+  for (const [i, [total, valid]] of pairs.entries()) {
+    const [lo, hi] = bounds(table.header.profile, i)
+    if (valid > (group.length * (group.length + 1)) / 2 || total < lo * valid || total > hi * valid)
+      return reject('invalid_control', 'weighted pair outside bounds')
+    if (group.every((t) => t.state === 'direct')) {
+      let s = 0,
+        c = 0
+      for (const t of group) {
+        const v = table.rows[t.date][i]
+        if (v !== null) {
+          s += v * t.day
+          c += t.day
+        }
+      }
+      if (s !== total || c !== valid) mismatch = true
+    }
+  }
+  table.weighted![month] = pairs
+  if (mismatch) reject('weighted_mismatch', 'weighted control disagrees with intact cells')
+}
+
 export function decode(pixels: Uint8ClampedArray): Table {
   if (pixels.length !== WIDTH * HEIGHT * 4) throw new Rejection('Incorrect pixel capacity.')
   const rgb = new Uint32Array(pixels.buffer, pixels.byteOffset, WIDTH * HEIGHT)
@@ -198,6 +240,10 @@ export function decode(pixels: Uint8ClampedArray): Table {
   for (let m = 1; m <= 12; m++) for (let d = 1; d <= 31; d++) readTile(table, rgb, body, m, d)
   for (let m = 1; m <= 12; m++) readBorder(table, rgb, body, 'month', m)
   for (let d = 1; d <= 31; d++) readBorder(table, rgb, body, 'day', d)
+  if (header.protection === 'reinforced') {
+    table.weighted = {}
+    for (let m = 1; m <= 12; m++) readWeight(table, rgb, body, m)
+  }
   if (table.issues.length) table.status = 'damaged'
   return table
 }
