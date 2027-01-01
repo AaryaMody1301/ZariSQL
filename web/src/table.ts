@@ -6,7 +6,7 @@ export type Header = {
   year: number
   origin: string
   fields: Field[]
-  protection: 'basic'
+  protection: 'basic' | 'reinforced'
   bits: 12
   series?: string
   location?: string
@@ -22,7 +22,12 @@ export type Point = [x: number, y: number]
 export type Axis = 'month' | 'day'
 export type Fault = 'invalid_symbol' | 'bad_check' | 'invalid_value' | 'erased'
 export type State = 'value' | 'source_null' | Fault
-export type ControlFault = 'invalid_symbol' | 'bad_check' | 'invalid_control' | 'control_mismatch'
+export type ControlFault =
+  | 'invalid_symbol'
+  | 'bad_check'
+  | 'invalid_control'
+  | 'control_mismatch'
+  | 'weighted_mismatch'
 export type Issue = { at: string; code: Fault | ControlFault; detail: string; pairs?: Pair[] }
 export type Tile = {
   date: string
@@ -40,6 +45,7 @@ export type Table = {
   rows: Record<string, Value[]>
   evidence: Record<string, State[]>
   controls: Record<Axis, Record<number, Pair[]>>
+  weighted?: Record<number, Pair[]>
   tiles: Tile[]
   borders: Border[]
   issues: Issue[]
@@ -52,7 +58,8 @@ export function bounds(profile: Profile, i: number): [minimum: number, maximum: 
 type Cell = Value | 'damaged' | 'erased' | 'padding'
 export type Grid = {
   domain: { name: string; minimum: number; maximum: number; scale: number }
-  version: 'basic'
+  version: 'basic' | 'W1'
+  weighted?: Grid['controls']
   cells: [number, number, Cell][]
   controls: ['row' | 'column', number, number, number][]
 }
@@ -65,7 +72,8 @@ export function toGrids(table: Table): Grid[] {
     const [minimum, maximum] = bounds(table.header.profile, i)
     const grid: Grid = {
       domain: { name, minimum, maximum, scale },
-      version: 'basic',
+      version: table.weighted ? 'W1' : 'basic',
+      ...(table.weighted && { weighted: [] }),
       cells: [],
       controls: [],
     }
@@ -84,6 +92,10 @@ export function toGrids(table: Table): Grid[] {
           ? table.issues.find((issue) => issue.at === `${axis}/${index}`)?.pairs
           : table.controls[axis][index]
       if (pairs) grid.controls.push([axis === 'month' ? 'row' : 'column', index, ...pairs[i]])
+    }
+    for (const [key, pairs] of Object.entries(table.weighted ?? {})) {
+      if (grid.controls.some(([a, m]) => a === 'row' && m === Number(key)))
+        grid.weighted!.push(['row', Number(key), ...pairs[i]])
     }
     return grid
   })

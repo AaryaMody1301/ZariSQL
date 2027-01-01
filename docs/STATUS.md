@@ -1,5 +1,11 @@
 # ZariSQL status
 
+**Phase 04 · PASS.** The [recovery lab](RECOVERY.md#layout-2-recovery-lab)
+restored all 124 July fields. The basic four-hole examples preserved
+identical pixels and opposite answers. W1 recovered all 16 missing
+fields in each. See the [verification](#phase-04-recovery-lab) and
+[14 measured cases](phase-04.json).
+
 **Phase 03 · PASS.** The independent [browser reader](BROWSER.md)
 decoded both profiles. [The recorded run](phase-03.json) matched
 the Python reference and verified CSV for all six cases, with no
@@ -1417,3 +1423,93 @@ No Phase 03 blocker remains. Firefox, Safari, native Windows and physical
 devices were untested. The browser reads basic panels only and leaves
 lost values unresolved. Additional spend was ₹0. Next prompt is
 `Phase_04_Recovery_Lab.txt`.
+
+## Phase 04 recovery lab
+
+Base `5d60ca57faa8647960d8ab16d920c5259422aa91` on `main` (PR #11).
+The [feasibility GO](FEASIBILITY.md), [pilot recovery](#day-4-recovery),
+[Phase 03 run](phase-03.json) and independent browser reader were present.
+The initial Phase 03 replay passed 12 Node tests and six fresh comparisons
+with seed 731003. Existing Python peeling, W1 pair arithmetic, damaged-cell
+handling and factory validation were retained. The first focused Python
+run during integration passed 95 tests.
+
+### Changes from the base
+
+- `zarisql/core/solver.py` checks attainable weighted validity for sparse
+  calendar positions. `stitches.py`, `legend.py`, `weave.py`, `decode.py`
+  and `repair.py` add layout 2 W1 encoding, reading and surviving-control
+  validation. Protection defaults to basic. The pilot reader remains separate.
+- `web/src/solve.ts` implements the [portable contract](CORE.md) with no
+  runtime imports. The browser reader, worker, table, session controller
+  and views now support [pixel damage and recovery](RECOVERY.md#layout-2-recovery-lab).
+  The [two synthetic originals](../web/public/lab/) are separate from
+  the worker and loaded only on request. No SQL or acquisition changes.
+- [Python checks](../tests/test_phase04.py), [comparison generator](../tools/phase04.py),
+  [numeric tests](../web/test/recovery.test.mjs) and [browser checks](../web/test/lab.mjs)
+  accompany the format, core, browser, recovery and README updates.
+
+### Reproduce offline
+
+Run from the repository root with the pinned Python and npm dependencies
+already available locally. This run used Python 3.12.14, Pillow 13.0.0,
+Node 24.22.3 and system Chromium 156.0.8078.79 on Linux. Use a fresh
+temporary directory outside the served tree. The lab comparison consumes
+only generated test PNGs through the file chooser. Its parent process
+reads the separate expected findings after closing each local-file context.
+
+```sh
+. .venv/bin/activate
+export TMPDIR="$(mktemp -d)" PYTHONHASHSEED=0 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+export PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+python -m pip check
+python -B -S -m tools.smoke
+ruff check .
+ruff format --check .
+python -B -m pytest -q -p no:cacheprovider -W error tests/test_{core,visible_format,adapter_parity,reinforced}.py
+python -B -m pytest -q -p no:cacheprovider -W error tests/test_phase04.py
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/suite.trace" python -B -m pytest -q -p no:cacheprovider -W error
+python -B -m tools.phase04 --out "$TMPDIR/extended" > "$TMPDIR/extended.json"
+cmp docs/phase-04.json "$TMPDIR/extended.json"
+cd web
+npm ci --offline --no-fund --no-audit --ignore-scripts
+SEED=731003 npm --offline run cross
+npm --offline run build
+node test/lab.mjs "$TMPDIR/extended"
+cd ..
+git diff --check
+```
+
+### Findings and limits
+
+- The full Python suite passed 374 tests in 196.35 s. The network trace
+  contained only 6,038 local `sendfile` operations. Dependency, standard
+  library smoke, Ruff, formatting, type and production build checks passed.
+- All 16 Node tests passed. They include the six portable cases in both
+  orders, an independent oracle over 1,848 small weighted inputs, 1,462
+  individual dates and 48 months across both synthetic profiles in 2024
+  and 2025. The Phase 03 browser comparison again matched six full reports
+  and CSVs and rejected 12 invalid inputs.
+- [Fourteen cases](phase-04.json) matched independently masked numerical
+  grids, isolated Python reads and Chromium findings including traces.
+  The parent checked 472 recovered fields including six nulls against
+  withheld truth. It found zero wrong recoveries. Another 96 fields
+  remained unresolved. The synthetic factory reached `[2030624,496]`.
+- Erasing all July tiles returned 124 fields in either mode. The two
+  basic four-hole images had identical full RGB bytes. Both leave 16
+  fields unresolved and give opposite answers about reaching 34 °C.
+  Reinforced controls determined all 16 for each witness. Losing both
+  affected W1 borders stalled recovery again. Removing the June and day
+  10 borders leaves June 10 free to change the previously exact June sum.
+- Both exported four-hole copies matched the independent damaged pixels
+  and reproduced all findings in fresh contexts. Keyboard checks covered
+  editing, reset, replay, a changed reading, border loss and seed 731004.
+  Local-file contexts made no requests after startup. Each sample context
+  requested only its selected PNG and was then taken offline.
+
+No failed or skipped automated tests remain. Initial Ruff findings on
+new imports and dictionary syntax were corrected. Firefox, Safari,
+physical touch devices and other operating systems were untested. The
+solver can stall without proving ambiguity. A broken container or header
+can prevent reading the panel. Spend was ₹0. No weather fetch or deployment.
+The next prompt is `Phase_05_Evidence_Aware_SQL.txt`.

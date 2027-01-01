@@ -1,4 +1,6 @@
+import { lab, type History } from './lab.ts'
 import './style.css'
+import type { Tile } from './table.ts'
 import Decoder from './worker.ts?worker&inline'
 import surat from '../../artwork/phase02/surat-2025.png?url'
 import plant from '../../artwork/phase02/plant-a-2025.png?url'
@@ -30,7 +32,7 @@ function reset() {
   $('#pick').focus()
 }
 
-async function openPanel(input: File | string) {
+async function openPanel(input: Blob | string, history?: History) {
   clear()
   const session = new AbortController()
   current = session
@@ -74,8 +76,19 @@ async function openPanel(input: File | string) {
       result.replaceChildren($<HTMLTemplateElement>('#report').content.cloneNode(true))
       $('#replace').onclick = () => file.click()
       $('#clear').onclick = reset
-      show(data.table, data.pixels, signal)
-      $('#result h1').focus()
+      let update: ((tile: Tile) => void) | undefined
+      const select = show(data.table, data.pixels, signal, (tile) => update?.(tile))
+      update = lab(
+        data.table,
+        blob,
+        data.pixels,
+        data.findings,
+        signal,
+        history ?? { original: blob, steps: [], applied: false },
+        openPanel,
+        select,
+      )
+      $(history ? '#outcome' : '#result h1').focus()
       live.textContent = $('#checks').textContent
     }
     // Drop the filename and type. Only bytes enter the reader.
@@ -93,6 +106,8 @@ $('#guide').onclick = () => $<HTMLDialogElement>('dialog').showModal()
 $('#pick').onclick = () => file.click()
 $('#surat').onclick = () => openPanel(surat)
 $('#factory').onclick = () => openPanel(plant)
+for (const mode of ['basic', 'reinforced'])
+  $('#' + mode).onclick = () => openPanel(import.meta.env.BASE_URL + 'lab/' + mode + '.png')
 $('#cancel').onclick = reset
 file.onchange = () => {
   const next = file.files?.[0]

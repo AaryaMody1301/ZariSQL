@@ -12,7 +12,7 @@ const dayLabel = (t: Tile) => `${monthNames[t.month - 1]} ${t.day}`
 const format = (v: Value, weather: boolean) =>
   v === null ? 'Null' : weather ? (v / 10).toFixed(1) : String(v)
 
-function download(text: string, name: string, mime: string, signal: AbortSignal) {
+export function download(text: string | Blob, name: string, mime: string, signal: AbortSignal) {
   const link = document.createElement('a')
   const url = URL.createObjectURL(new Blob([text], { type: mime }))
   link.download = name
@@ -112,7 +112,12 @@ function inspector(
   }
 }
 
-export function show(table: Table, pixels: Uint8ClampedArray<ArrayBuffer>, signal: AbortSignal) {
+export function show(
+  table: Table,
+  pixels: Uint8ClampedArray<ArrayBuffer>,
+  signal: AbortSignal,
+  onSelect: (t: Tile) => void,
+) {
   // Release the large inspector buffer even if a detached control retains its handler.
   signal.addEventListener('abort', () => structuredClone(null, { transfer: [pixels.buffer] }), {
     once: true,
@@ -135,7 +140,8 @@ export function show(table: Table, pixels: Uint8ClampedArray<ArrayBuffer>, signa
   $('#result h1').textContent = `${title} · ${h.year}`
   const origin = h.origin[0].toUpperCase() + h.origin.slice(1)
   const target = weather ? '21.17° N, 72.83° E · 09:00 UTC' : 'Local date · Same-day inspections'
-  $('#subtitle').textContent = `${origin} · ${target} · Layout ${h.version} · Basic`
+  $('#subtitle').textContent =
+    `${origin} · ${target} · Layout ${h.version} · ${h.protection === 'basic' ? 'Basic' : 'Reinforced W1'}`
   $('#credit').textContent =
     h.sources?.[0] === 'OPEN_METEO'
       ? 'Weather data by Open-Meteo.com · NOAA NCEP GFS and Copernicus C3S / ECMWF ERA5 reanalysis · Selected UTC hour, rounded and woven · CC BY 4.0 · creativecommons.org/licenses/by/4.0/'
@@ -149,7 +155,10 @@ export function show(table: Table, pixels: Uint8ClampedArray<ArrayBuffer>, signa
   $('#checks').classList.toggle('warning', !complete)
   $('#checks').textContent =
     `${complete ? 'Complete' : 'Incomplete'} · ${verified}/${days.length} days verified · ${checked}/43 borders verified` +
-    (complete ? '' : ` · ${days.length - verified} rows withheld from exports. No recovery applied.`)
+    (table.weighted
+      ? ` · ${Object.keys(table.weighted).length - issues.filter((i) => i.code === 'weighted_mismatch').length}/12 W1 checks passed`
+      : '') +
+    (complete ? '' : ` · ${days.length - verified} rows withheld from raw exports.`)
   if (!complete) {
     $('#issues').hidden = false
     for (const issue of issues) {
@@ -189,6 +198,7 @@ export function show(table: Table, pixels: Uint8ClampedArray<ArrayBuffer>, signa
     if (offset < $('thead').offsetHeight || offset + row.offsetHeight > pane.clientHeight)
       pane.scrollTop += offset - pane.clientHeight / 2
     inspect(t)
+    onSelect(t)
   }
   for (const day of days) {
     const tr = document.createElement('tr')
@@ -238,4 +248,5 @@ export function show(table: Table, pixels: Uint8ClampedArray<ArrayBuffer>, signa
     return th
   })
   select(selected)
+  return select
 }

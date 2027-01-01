@@ -198,24 +198,49 @@ windows the artwork must be independent of daily measurements. The
 legend, attribution and date labels are for people. Ignore filenames,
 palette, fonts and neighboring panels.
 
-### Orientation and reserved extension
+### Orientation and reinforced controls
 
 For layout 2 read eight anchors in the compass rosette, clockwise from
-north, in this absolute order. Require exactly `11010010` (hex `D2`).
+north, in this absolute order. Require `11010010` (hex `D2`) for basic
+or `11010011` (hex `D3`) for reinforced protection.
 A broken or incorrect orientation mark invalidates the header.
 
 ```text
 (64,88) (92,100) (104,128) (92,156) (64,168) (36,156) (24,128) (36,100)
 ```
 
-Reserve the rail `[4992, 5120) × [192, 1728)` for a future reinforced
-extension. It contains twelve 128 × 128 slots centred at
-`(5056, 256 + 128(m − 1))`. In layout 2 protection `01` these slots are
-ornament only. A basic writer must place no further controls, facts or
-digests there or in the pallu. Readers ignore that rail. The combination
-of layout `02` and protection `02` is reserved for the first reinforced
-extension. Reject it until specified and supported. The pilot's separate
-W1 experiment is available only through its explicit layout 1 reader.
+The rail `[4992, 5120) × [192, 1728)` contains twelve 128 × 128
+slots centred at `(5056, 256 + 128(m − 1))`. In layout 2 protection
+`01` these are ornament only. Basic readers ignore the rail and writers
+must place no further facts, controls or digests there or in the pallu.
+
+#### W1 for layout 2
+
+Protection `02` uses the same medallion anchors and bit order as an
+ordinary border at each of those centres. Use the original validated
+month to form each 21-byte packet before any losses.
+
+| Bytes | Content |
+| --- | --- |
+| 0–2 | ASCII `W1`, then binary month `01` through `0C` |
+| 3–18 | Four consecutive 31-bit pairs in petal order, then four zero low bits |
+| 19–20 | Big-endian CRC-16 using the normal parameters over the 19-byte header body H followed by packet bytes 0–18 |
+
+Write each pair most significant bit first. Store `Σ d × value` as a
+22-bit two's complement integer and `Σ d` as a 9-bit unsigned integer,
+over non-null readings only. Here `d` is the original one-based day.
+Use signed integer tenths of °C or factory units and minutes. A valid
+zero contributes its day to the second sum. For a month of length L,
+check the second sum against `L(L+1)/2` and the first against that
+sum times the field limits. The largest weight total is 496 and
+`4094 × 496 = 2,030,624` fits below 2,097,152. The weather minimum
+is −496,000. Each packet has its own check, including the validity bits.
+Reject a bad tag, swapped month, padding, range or checksum locally.
+
+The header change also binds flowers and ordinary controls to the new
+mode. Never mix modes or append weights to a damaged panel. The earlier
+layout 1 W1 experiment still requires its explicit pilot reader. See the
+[grid equations](CORE.md#contract) and [loss experiment](RECOVERY.md#layout-2-recovery-lab).
 
 ### One stitch
 
@@ -282,7 +307,7 @@ are zero-based. Hexadecimal byte strings below omit the `0x` prefix.
 | 5 | Profile and schema ID | `01` Surat weather or `02` manufacturing |
 | 6–7 | Gregorian year | Unsigned 1–9999 |
 | 8 | Origin | `01` synthetic, `02` real, `03` custom |
-| 9 | Protection | `01` basic row and column controls |
+| 9 | Protection | `01` basic row and column controls or `02` reinforced with W1 |
 | 10 | Bits per petal | `0C` (12) |
 | 11–12 | Requested latitude | Signed hundredths of a degree |
 | 13–14 | Requested longitude | Signed hundredths of a degree |
@@ -319,11 +344,11 @@ examples make no claim of provider provenance.
 The encoder API is `zarisql.weave.render(profile, year, records, palette,
 series=...)`. Pass one listed series, one row per date as
 `(date, (north, east, south, west))`, and palette `lagoon` or `lac`.
-Use `None` for a source null. Omit `series` only for the synthetic pilot.
+Use `None` for a source null. Add `reinforced=True` to render W1. Omit `series` only for the synthetic pilot.
 
 #### Legacy layout 1
 
-Require version `01` at byte 4 and synthetic origin `01` at byte 8.
+Require version `01` at byte 4, synthetic origin `01` at byte 8 and basic protection `01` at byte 9.
 It has no compass requirement. Bytes 11–18 must instead equal the four
 two-byte descriptors below, also the schemas implied by byte 5 in layout 2.
 A descriptor has a field ID and a unit/scale byte. The upper nibble gives
@@ -387,7 +412,7 @@ relationships above. Never clip a value to fit.
 
 ### Gold controls
 
-Read each medallion's 152 body bits as four consecutive 37-bit pairs,
+Read each ordinary medallion’s 152 body bits as four consecutive 37-bit pairs,
 followed by four required zero bits. For each field in header order take
 32 bits of two's-complement sum then 5 bits of unsigned count. For a raw
 sum at least 2³¹, subtract 2³². The zero alignment bits are part of the
@@ -412,6 +437,7 @@ gives `29B1`. Store the high byte first.
 | Flower | H, `44` (D), m, d, P |
 | Month | H, `4D` (M), m, B |
 | Day-of-month column | H, `43` (C), d, B |
+| Reinforced month | H, `57 31` (W1), m, 16 packed bytes including padding |
 
 Here m and d are one unsigned byte each. H excludes its own CRC. No
 check takes another block's measurements or check bytes as input. A
@@ -540,6 +566,10 @@ The JSON keys are as follows.
   An intact group is also compared with the checked values. Groups
   spanning unreadable flowers keep their independently checked, bounded
   source controls. Equality with a partial sum is never required.
+- For `protection` equal to `reinforced`, `weighted` maps decimal month
+  keys to four weighted pairs. Omit failed packets. Retain checked
+  disagreements with intact rows as constraints and report
+  `weighted_mismatch` at `weighted/m`.
 - `issues` lists the affected ISO date or control group, a code and a
   diagnostic. A disagreement between a checked border and intact cells
   gives `control_mismatch`. The reader keeps that group's four checked

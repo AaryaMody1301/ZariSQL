@@ -29,10 +29,14 @@ def _checked(data: bytes, context: bytes = b"") -> bytes:
     return data + pack(">H", crc_hqx(context + data, 0xFFFF))
 
 
-def header(profile: str, year: int, *, series: str | None = None) -> bytes:
+def header(
+    profile: str, year: int, *, series: str | None = None, reinforced: bool = False
+) -> bytes:
     """Explicit series select layout 2. Preserve the pilot's exact default bytes."""
     if profile not in _PROFILES or type(year) is not int or not 1 <= year <= 9999:
         raise ValueError("unsupported profile or year")
+    if reinforced and series is None:
+        raise ValueError("reinforcement requires layout 2")
     ident, fields = _PROFILES[profile]
     version, origin = 1, 1
     if series is not None:
@@ -41,15 +45,29 @@ def header(profile: str, year: int, *, series: str | None = None) -> bytes:
             raise ValueError("unsupported series for this profile")
         version, origin = 2, spec.origin
         fields = pack(">hhHBB", *spec.target, spec.site, spec.source)
-    prefix = pack(">4sBBHBBB", b"ZARI", version, ident, year, origin, 1, BITS_PER_FIELD)
+    prefix = pack(
+        ">4sBBHBBB",
+        b"ZARI",
+        version,
+        ident,
+        year,
+        origin,
+        2 if reinforced else 1,
+        BITS_PER_FIELD,
+    )
     return _checked(prefix + fields)
 
 
 def day_bytes(
-    profile: str, day: date, values: Values, *, series: str | None = None
+    profile: str,
+    day: date,
+    values: Values,
+    *,
+    series: str | None = None,
+    reinforced: bool = False,
 ) -> bytes:
     """Pack four 12-bit petals and a local check in clockwise order."""
-    meta = header(profile, day.year, series=series)
+    meta = header(profile, day.year, series=series, reinforced=reinforced)
     validate_values(profile, day, values)
     offset = 1000 if profile == WEATHER else 0
     word = 0
@@ -86,3 +104,27 @@ def border_bytes(meta: bytes, axis: str, index: int, pairs: tuple[Total, ...]) -
         word = (word << 32) | int.from_bytes(signed)
         word = (word << 5) | count
     return _checked((word << 4).to_bytes(19), meta[:-2] + tag + bytes([index]))
+
+
+def weighted_bytes(meta: bytes, month: int, row) -> bytes:
+    """Pack signed 22-bit moments and unsigned 9-bit position sums."""
+    from .contract import Slot
+
+    if meta[4] != 2 or meta[9] != 2 or not 1 <= month <= 12:
+        raise ValueError("expected a reinforced month")
+    year = int.from_bytes(meta[6:8])
+    profile = WEATHER if meta[5] == 1 else FACTORY
+    length = monthrange(year, month)[1]
+    if len(row) != 31 or any(cell is not Slot.NON_DATE for cell in row[length:]):
+        raise ValueError("invalid month shape")
+    for d, cell in enumerate(row[:length], 1):
+        validate_values(profile, date(year, month, d), cell)
+    word = 0
+    for column in zip(*row[:length], strict=True):
+        known = [(d, v) for d, v in enumerate(column, 1) if v is not None]
+        total = sum(d * v for d, v in known)
+        validity = sum(d for d, v in known)
+        if not -(1 << 21) <= total < 1 << 21 or not 0 <= validity <= 496:
+            raise ValueError("weighted control overflow")
+        word = (word << 31) | ((total & 0x3FFFFF) << 9) | validity
+    return _checked(b"W1" + bytes([month]) + (word << 4).to_bytes(16), meta[:-2])

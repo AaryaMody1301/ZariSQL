@@ -164,3 +164,21 @@ tbody tr[aria-current] { background: #e6f2ef }
   .sample { height: 104px }
   .sample .swatch { max-height: 104px }
 }
+
+.lab { display: grid; gap: 14px; padding: clamp(14px, 3vw, 26px); margin-block: 20px; font-size: .95rem; line-height: 1.5 }
+.lab p { overflow-wrap: anywhere }
+.lab .actions, .lab .title { flex-wrap: wrap }
+.lab label { display: flex; align-items: center; gap: 8px }
+.lab button, .lab input { min-height: 44px }
+.lab input { border: 1px solid #9492a6; border-radius: 8px; padding: 6px; font: inherit; color: inherit; min-width: 0 }
+#seed { width: 8rem }
+.lab summary { color: var(--green); cursor: pointer; font-weight: 650 }
+.lab details p { margin-top: 8px }
+.intro { grid-template-columns: 1fr auto; align-items: center; border-top: 3px solid #dda853 }
+.intro p { color: var(--muted); margin-top: 6px }
+#reinforced, #four { background: var(--navy); color: white }
+.evidence { border-radius: 10px; background: #edf6f3; padding: 14px; display: grid; gap: 6px }
+.evidence strong { color: var(--green); font-size: 1.03rem }
+#witness:empty { display: none }
+#witness { font-weight: 600 }
+@media(max-width: 740px) { .intro { grid-template-columns: 1fr } .lab .actions { justify-content: start } }

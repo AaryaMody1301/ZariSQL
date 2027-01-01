@@ -2,6 +2,15 @@
 
 ZariSQL explores which SQL results can still be proven when parts of a dataset are missing.
 
+## Phase 04 recovery lab
+
+Open **Basic** in the [local app](#phase-03-browser-decoder). Erase July,
+reset and erase the four June and July tiles. All 31 July days can come
+back, yet four missing readings can change the answer to “Did any reach
+34 °C?” Open **Reinforced W1** and repeat. The additional controls were
+woven before the damage. See the [walkthrough and limits](docs/RECOVERY.md#layout-2-recovery-lab)
+and [offline measurements](docs/phase-04.json).
+
 ## Phase 03 browser decoder
 
 The [browser reader](docs/BROWSER.md) reads basic layout 1 and 2 PNGs
@@ -19,7 +28,7 @@ Open `http://127.0.0.1:4173/ZariSQL/` at the port Vite prints. Select
 **Choose PNG**, drop an original, or request a sample. Choose a date
 and a petal to see its 12 stitches. CSV and JSON contain verified rows
 in the original integer units. The reader flags missing or damaged
-evidence and leaves recovery for a later phase.
+evidence. The lab provides a separate download for recovery findings.
 
 **Anyone with a decoder can read the exported artwork.** Keep sensitive
 data out of it. See the [offline comparison](docs/BROWSER.md#cross-language-test)

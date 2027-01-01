@@ -70,7 +70,7 @@ def _axes(draw, dye):
         label(draw, 64, y, month, 25)
 
 
-def decorate(image, series, year, palette):
+def decorate(image, series, year, palette, reinforced=False):
     spec = SERIES[series]
     weather = spec.profile == WEATHER
     dye = DYES[palette]
@@ -91,7 +91,13 @@ def decorate(image, series, year, palette):
     )
 
     _frame(draw, (4352, 704, 512, 512), dye)
-    label(draw, x, 750, "Z A R I S Q L    /    02    /    BASIC", 24)
+    label(
+        draw,
+        x,
+        750,
+        "Z A R I S Q L    /    02    /    " + ("REINFORCED" if reinforced else "BASIC"),
+        24,
+    )
     for y in (784, 1032):
         draw.line((4396, y, 4820, y), BRONZE, 2)
         draw.polygon([(x - 10, y), (x, y - 6), (x + 10, y), (x, y + 6)], GOLD)
