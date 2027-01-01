@@ -5,7 +5,14 @@ import type { Table, Tile } from './table.ts'
 import { damage, randomDays, type Step } from './damage.ts'
 import type { Finding } from './solve.ts'
 
-export type History = { original: Blob; steps: Step[]; applied: boolean; target?: string; seed?: string }
+export type History = {
+  original: Blob
+  steps: Step[]
+  applied: boolean
+  target?: string
+  seed?: string
+  sample?: boolean
+}
 const scope =
   'One visible panel. Assume checked records and totals are accurate and damage is accidental. Rows are months, columns are days. Failed readings stay unavailable. Only forced deductions are recovered. A stalled solver alone leaves the answer unknown.'
 const rectangle = (t: Tile) => [6, 7].includes(t.month) && [10, 11].includes(t.day)
@@ -154,7 +161,7 @@ export function lab(
   }
   const selected = () => days.find((t) => t.date === target.value)!
   display(selected())
-  if (history.target || table.header.series === 'synthetic-weather') select(selected())
+  if (history.target || (history.sample && table.header.series === 'synthetic-weather')) select(selected())
   target.onchange = () => {
     if (selected()) select(selected())
   }

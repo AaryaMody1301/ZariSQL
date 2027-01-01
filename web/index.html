@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="icon" href="data:,">
   <title>ZariSQL · Panel decoder</title>
   <script type="module" src="/src/main.ts"></script>
@@ -78,7 +78,7 @@
   <div role="status" id="live" class="sr"></div>
   <section id="landing">
     <h1 tabindex="-1">Panel decoder</h1>
-    <p class="lead">Read a year of data from the visible stitches of a ZariSQL panel.</p>
+    <p class="lead">Read a year of data from the visible stitches of a ZariSQL panel. Run SQL and see which answers survive damage.</p>
     <div class="start">
       <div id="drop" class="card">
         <div class="target">
@@ -142,6 +142,54 @@
   </div>
   <div id="checks" role="status"></div>
   <details id="issues" hidden><summary>Review damaged areas</summary><ul></ul></details>
+<details class="card" id="sql">
+    <summary>SQL workspace <span>Query this panel · DuckDB-Wasm</span></summary>
+    <div class="sqlbody">
+      <p id="sqlCoverage"></p>
+      <div class="sqlgrid">
+        <div class="editor">
+          <div class="sqlbar">
+            <label>Question<select id="preset"></select></label>
+            <label>Target date<input id="sqlDate" type="date" required></label>
+            <label>Field<select id="sqlField"></select></label>
+            <label>Group<select id="sqlAxis"><option value="month">Target month</option><option value="day">Day of month</option></select></label>
+          </div>
+          <p id="sqlHint"></p>
+          <textarea id="statement" spellcheck="false" maxlength="4096" rows="6" aria-label="SQL statement"></textarea>
+          <div class="actions">
+            <button id="runSQL">Run SQL</button>
+            <button id="stopSQL" disabled>Cancel query</button>
+            <button id="resetSQL">Reset SQL</button>
+            <button id="saveSQL" disabled>Export result JSON</button>
+          </div>
+        </div>
+        <aside aria-label="Schema">
+          <h3>Panel schema</h3>
+          <p id="sqlColumns"></p>
+          <p><b>daily</b> · checked flowers only</p>
+          <p><b>recovered</b> · complete dates using inferences</p>
+          <p><b>available_daily</b> · both sets, once per date</p>
+          <p id="horizonSchema"><b>horizons</b> · date_key, lead_hours, forecast, reference, common_valid</p>
+          <p><b>evidence</b> · date_key, field, amount, status, source_null, observed, x, y</p>
+          <p><b>controls</b> · axis, idx, field, total, n, x, y</p>
+          <p id="storage"></p>
+        </aside>
+      </div>
+      <p id="queryState" role="status">The database starts on the first run. Queries stay on this device.</p>
+      <div id="sqlOutput" hidden>
+        <div id="verdict"><strong id="sqlStatus"></strong><span id="sqlValue"></span></div>
+        <p id="sqlReason"></p><p id="sqlScope"></p><p id="sqlMethod"></p><p id="sqlCounts"></p>
+        <div id="results"></div>
+        <div id="lineage" hidden>
+          <p id="geometry"></p>
+          <div id="panelMap"></div>
+          <div class="actions"><label>Inspect evidence <select id="geoDay"></select></label><button id="locate">View day stitches</button></div>
+          <p id="sourceProof"></p>
+        </div>
+        <details class="math"><summary>Arithmetic and assumptions</summary><div id="sqlProof"></div></details>
+      </div>
+    </div>
+  </details>
   <section class="card lab" aria-label="Recovery lab">
     <div class="title"><h2>Recovery lab</h2><div class="actions">
       <button id="resetLab">Reset</button><button id="replay">Replay</button>

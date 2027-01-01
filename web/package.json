@@ -11,14 +11,17 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --test test/*.test.mjs",
-    "cross": "npm run build && npm test && node test/cross.mjs"
+    "cross": "npm run build && npm test && node test/cross.mjs",
+    "sql": "npm run build && node test/sql.mjs"
   },
   "devDependencies": {
+    "@types/emscripten": "1.40.1",
     "playwright-core": "1.66.1",
     "typescript": "5.9.3",
     "vite": "8.4.6"
   },
   "dependencies": {
+    "@duckdb/duckdb-wasm": "1.32.0",
     "@fontsource-variable/dm-sans": "6.0.1",
     "@fontsource-variable/fraunces": "6.0.2"
   }

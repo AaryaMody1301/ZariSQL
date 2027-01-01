@@ -15,7 +15,7 @@ export const launch = () =>
   })
 
 // Serve only build assets, in memory through Playwright. No HTTP server or DNS.
-export async function open(browser, { samples = false, width = 1360, height = 880 } = {}) {
+export async function open(browser, { samples = false, sql = false, width = 1360, height = 880 } = {}) {
   const context = await browser.newContext({
     viewport: { width, height },
     serviceWorkers: 'block',
@@ -35,7 +35,12 @@ export async function open(browser, { samples = false, width = 1360, height = 88
     const path = url.slice(root.length) || 'index.html'
     const initial = !ready && (path === 'index.html' || (assets.has(path) && !path.endsWith('.png')))
     const onDemand = ready && samples && assets.has(path) && path.endsWith('.png')
-    if (!url.startsWith(root) || !(initial || onDemand)) {
+    const engine =
+      ready &&
+      sql &&
+      assets.has(path) &&
+      /^assets\/duckdb-(browser-eh\.worker-.+\.js|eh-.+\.wasm)$/.test(path)
+    if (!url.startsWith(root) || !(initial || onDemand || engine)) {
       errors.push('unexpected request: ' + url)
       return route.abort()
     }

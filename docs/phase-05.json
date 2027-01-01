@@ -1,0 +1,118 @@
+{
+  "coldContexts": 2,
+  "engineAssets": 4,
+  "unexpectedRequests": 0,
+  "queries": 74,
+  "chromium": "156.0.8078.79",
+  "engine": "v1.4.3",
+  "rejected": 16,
+  "pilot": {
+    "direct": [
+      "VERIFIED",
+      30.2,
+      302,
+      1
+    ],
+    "null": [
+      "VERIFIED",
+      "source_null",
+      null,
+      0
+    ],
+    "recovered": [
+      "RECOVERED",
+      32.4,
+      324,
+      1
+    ],
+    "mean": [
+      "VERIFIED",
+      32,
+      1280,
+      4
+    ],
+    "bounds": [
+      "BOUNDED",
+      [
+        -36,
+        100
+      ],
+      null,
+      1
+    ],
+    "threshold": [
+      "UNKNOWN",
+      null,
+      null,
+      4
+    ],
+    "contradiction": [
+      "INVALID",
+      null,
+      null,
+      null
+    ],
+    "masked_month": [
+      "VERIFIED",
+      1.272337757341415,
+      487,
+      38276
+    ],
+    "masked_day": [
+      "UNKNOWN",
+      null,
+      null,
+      null
+    ],
+    "shift": [
+      "UNSUPPORTED",
+      null,
+      null,
+      null
+    ],
+    "lost_controls": [
+      "UNKNOWN",
+      null,
+      null,
+      null
+    ],
+    "intact_month": [
+      "VERIFIED",
+      1.272337757341415,
+      487,
+      38276
+    ],
+    "zero": [
+      "UNKNOWN",
+      null,
+      0,
+      0
+    ],
+    "null_inspected": [
+      "VERIFIED",
+      1.2745618693574083,
+      432,
+      33894
+    ],
+    "null_rejected": [
+      "VERIFIED",
+      1.318548643324649,
+      415,
+      31474
+    ]
+  },
+  "weather": {
+    "common": 365,
+    "metrics": 36,
+    "streaks": 3,
+    "wins": 166
+  },
+  "factory": {
+    "months": 24,
+    "januaryPercent": 1,
+    "aboveFivePercent": [
+      1,
+      0
+    ]
+  }
+}

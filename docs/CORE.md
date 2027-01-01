@@ -109,8 +109,8 @@ repeats this example with a masked table and visible pixels.
   and checks known factory counts in order. A violation withdraws
   tentative repairs across fields. Pilot callers can keep using
   `recover_fields`, `recover_report` and `zarisql.recovery.recover`.
-- [SQL](../zarisql/queries.py) owns query-level proofs, matched denominators
-  and bounds. An interface may display the resulting status and evidence.
+- The [pilot SQL layer](../zarisql/queries.py) and [browser SQL workspace](SQL.md)
+  handle query-level proofs, matched denominators and bounds independently.
   Acquisition, rendering, storage and display stay outside the engine.
 
 ## Portable cases and distribution
