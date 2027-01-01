@@ -2,6 +2,20 @@
 
 ZariSQL explores which SQL results can still be proven when parts of a dataset are missing.
 
+## Phase 05 evidence-aware SQL
+
+Open **Basic** in the [local app](#phase-03-browser-decoder), erase the
+four tiles and expand **SQL workspace**. Press **Run SQL** for the four-hole
+mean. The borders prove **32 °C**. Switch to **Four holes · any ≥ 34 °C?**
+and run again. The same evidence permits both answers. Select a date to see
+the stitches and export the result with its supporting arithmetic.
+
+Try **Monthly reject rate** on the two [synthetic plants](docs/SQL.md#factory-decisions).
+Both report 1% in January, but only plant A has a day above 5%.
+The [workspace guide](docs/SQL.md) covers matched dates, forecast errors,
+editable local SQL and its limits. See the [offline checks](docs/STATUS.md#phase-05-evidence-aware-sql)
+and [measured results](docs/phase-05.json).
+
 ## Phase 04 recovery lab
 
 Open **Basic** in the [local app](#phase-03-browser-decoder). Erase July,

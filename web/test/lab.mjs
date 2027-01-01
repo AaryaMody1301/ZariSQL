@@ -44,6 +44,7 @@ async function exercise(mode) {
     width: mode === 'basic' ? 390 : 1280,
   })
   await action(page, mode)
+  assert.match(await text(page, 'date'), /Jul 10, 2025/)
   assert.equal(requests.length, 1)
   assert.ok(requests[0].endsWith('/lab/' + mode + '.png'))
   await context.setOffline(true)

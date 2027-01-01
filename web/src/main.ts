@@ -1,3 +1,4 @@
+import { workspace } from './sql/workspace.ts'
 import { lab, type History } from './lab.ts'
 import './style.css'
 import type { Tile } from './table.ts'
@@ -84,10 +85,11 @@ async function openPanel(input: Blob | string, history?: History) {
         data.pixels,
         data.findings,
         signal,
-        history ?? { original: blob, steps: [], applied: false },
+        history ?? { original: blob, steps: [], applied: false, sample: typeof input === 'string' },
         openPanel,
         select,
       )
+      workspace(data.table, data.findings, data.pixels, select, signal)
       $(history ? '#outcome' : '#result h1').focus()
       live.textContent = $('#checks').textContent
     }

@@ -1,5 +1,10 @@
 # ZariSQL status
 
+**Phase 05 · PASS.** The [SQL workspace](SQL.md) reproduced all 15
+Day 5 answers in offline Chromium. The four erasures preserve the
+32 °C mean but leave the 34 °C threshold undecided. See the
+[measured results](phase-05.json) and [verification](#phase-05-evidence-aware-sql).
+
 **Phase 04 · PASS.** The [recovery lab](RECOVERY.md#layout-2-recovery-lab)
 restored all 124 July fields. The basic four-hole examples preserved
 identical pixels and opposite answers. W1 recovered all 16 missing
@@ -1513,3 +1518,146 @@ physical touch devices and other operating systems were untested. The
 solver can stall without proving ambiguity. A broken container or header
 can prevent reading the panel. Spend was ₹0. No weather fetch or deployment.
 The next prompt is `Phase_05_Evidence_Aware_SQL.txt`.
+
+## Phase 05 evidence-aware SQL
+
+Base `255d4b622056b81dfb9c7977fbdc534d90799752` on `main` (PR #12).
+The [GO and counterexamples](FEASIBILITY.md), [Day 5 SQL pilot](day-05.json)
+and [Phase 04 recovery evidence](phase-04.json) were present. The focused
+baseline passed 28 tests in 24.69 s. The Python query implementation stays
+independent of the browser and the portable recovery engine is unchanged.
+
+### Changes from the base
+
+- [Browser SQL](../web/src/sql/) builds in-memory views from this image's
+  checked observations, field findings and surviving controls. The
+  [templates](../web/src/sql/templates.ts) and [checks](../web/src/sql/proof.ts)
+  separate whole-group proofs from queries on available dates. Results
+  link to pixel coordinates and export evidence as JSON.
+- The web entry point, inspector, recovery lab, style sheet, HTML, npm
+  lock and Vite build integrate the worker, limits and licence notices.
+  [README](../README.md), [browser](BROWSER.md), [core](CORE.md) and
+  [SQL guide](SQL.md) cover how to use and interpret it.
+- [Synthetic fixtures](../tools/phase05.py), [numeric tests](../web/test/sql.test.mjs)
+  and [browser comparisons](../web/test/sql.mjs) accompany the change.
+  The [browser harness](../web/test/browser.mjs) permits local SQL assets
+  only in the SQL run. It rejects unexpected requests.
+
+### Reproduce offline
+
+Use Linux, a local Chromium executable, the [locked Python environment](../README.md#reproducible-setup)
+and an npm cache populated for this platform. This run used Python 3.12.14,
+Pillow 13.0.0, Node 24.22.3, npm 11.19.1, TypeScript 5.9.3, Vite 8.4.6 and
+Chromium 156.0.8078.79 on x86-64. The initial dependency install added
+`@duckdb/duckdb-wasm@1.32.0` and the development types
+`@types/emscripten@1.40.1`. All comparisons below run offline. The SQL
+runner generates its own disposable PNGs. Its parent reads the expected
+answers and source CSVs only after closing the browser contexts.
+
+```sh
+. .venv/bin/activate
+export TMPDIR="$(mktemp -d)" PYTHONHASHSEED=0 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+export PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+python -B -m pip check
+python -B -S -m tools.smoke
+ruff check .
+ruff format --check .
+python -B -m pytest -q -p no:cacheprovider -W error tests/test_{queries,rectangle,day05,phase04}.py
+strace -f -qq -yy -e trace=network -e signal=none -o "$TMPDIR/suite.trace" python -B -m pytest -q -p no:cacheprovider -W error
+awk -F'[( ]+' '{print $2}' "$TMPDIR/suite.trace" | sort | uniq -c
+python -B - <<'PY'
+import json
+from pathlib import Path
+from tools.day05 import examples, compare_factory
+engine, answers, masked = examples()
+factory = compare_factory(answers, masked)
+saved = json.loads(Path("docs/day-05.json").read_text())
+assert json.loads(json.dumps(answers)) == saved["answers"]
+assert json.loads(json.dumps(factory)) == saved["withheld_factory"]
+print(engine, len(answers), "pilot answers and factory comparison matched")
+PY
+python -B -m tools.phase04 --out "$TMPDIR/phase04" > "$TMPDIR/phase04.json"
+cmp docs/phase-04.json "$TMPDIR/phase04.json"
+cd web
+npm ci --offline --ignore-scripts --no-audit --no-fund
+npm --offline run build
+npm --offline test
+node test/sql.mjs "$TMPDIR/run.json"
+node --test test/sql.test.mjs
+SEED=731003 npm --offline run cross
+cmp node_modules/@duckdb/duckdb-wasm/dist/duckdb-eh.wasm dist/assets/duckdb-eh-*.wasm
+cmp node_modules/@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js dist/assets/duckdb-browser-eh.worker-*.js
+node test/lab.mjs "$TMPDIR/phase04"
+node test/sql.mjs "$TMPDIR/recheck-run.json"
+cmp "$TMPDIR/run.json" "$TMPDIR/recheck-run.json"
+cd ..
+cmp docs/phase-05.json "$TMPDIR/recheck-run.json"
+git diff --check
+```
+
+### Results and interpretation
+
+- All 374 Python tests passed in 182.09 s. The trace showed 6,038 local
+  `sendfile` calls only. Dependency, standard-library smoke, Ruff, format,
+  type and production build checks passed. All 19 Node tests passed,
+  including a four-loop oracle for 625 small rectangles and a factory
+  case with individually feasible but jointly impossible margins.
+- The original Python pilot with DuckDB 2.0.1 reproduced all 15 saved
+  answers and its withheld factory comparison. The Phase 03 browser
+  comparison matched six reports and CSVs, including 393,216 native
+  tile bytes, and rejected 12 invalid inputs. The Phase 04 report was
+  byte-identical with 472 recovered fields, six recovered nulls and
+  zero silent errors. Chromium matched all 14 sets of findings and
+  traces plus two fresh imports of damaged copies.
+- DuckDB-Wasm reported DuckDB **v1.4.3**. The built worker (772,759 bytes)
+  and Wasm (34,242,586 bytes) matched the installed EH files byte for byte.
+  Each of two new offline Chromium contexts loaded exactly these two assets
+  after startup, with zero unexpected requests. The suite exercised
+  cancellation, replacement, reset, a narrow viewport, offline re-import
+  of a W1 copy and unlinked custom results. It exported 74 answers and
+  rejected 16 disallowed or oversized queries.
+- In [the report](phase-05.json), each `pilot` entry lists status, result,
+  numerator and denominator. Weather numerators use tenths of °C and
+  factory rates display percentages. All 15 answers agreed with Day 5,
+  including the 30.2 °C direct reading, January 9 source null, 32.4 °C
+  July 10 recovery and a contradiction between 324 and 335 tenths.
+- Two disjoint residual sums give 1,280 tenths over four readings.
+  Each cell's tight range is −36 to 100 °C. Of 2,001 possible first
+  values, 1,361 satisfy both margins. 1,322 completions reach 34 °C
+  and 39 do not. The examples remain separate from all tables.
+- The 365 common Surat dates reproduced the five largest misses, all
+  36 monthly lead metrics, three hot runs and 166 strict seven-day wins.
+  Separate synthetic cases checked deterministic ties, gaps, source
+  nulls and a month with no common dates.
+- All 24 plant-month comparisons matched independent paired totals.
+  January gave 290 / 29,000 for both plants. Only A triggered the daily
+  review above 5%. Averaging A's daily percentages would give 1.2667%.
+  February had zero inspections. March had 30 known counts per field
+  but only 29 matched dates, giving 344 / 34,400. The pilot's erased
+  July retained a proven 487 / 38,276 monthly ratio while the daily
+  ratio stayed unknown. Lost overlap evidence also gave UNKNOWN.
+
+### Corrections and limits
+
+The initial build needed pinned Emscripten type declarations and explicit
+decimal handling. A worker setup probe exposed the difference between a
+Request and its URL. The worker now checks the URL before loading its one
+Wasm blob. An early browser test tried to choose a field while the rate
+question hid it. The test now selects the reading question first.
+
+The unchanged Phase 03 pixel comparison caught the lab selecting July
+on first import of a synthetic weather panel. A fresh file again opens
+the inspector on January 1. The two built-in lab samples keep their
+July 10 selection, which the lab test now checks. A new W1 test also
+caught a contradiction pointing to a missing month control. It now
+links to the surviving weighted packet and still withholds the answer.
+
+No automated checks failed or were skipped on the final runs.
+Custom SQL is restricted to complete or fully recovered panels and a
+limited SELECT grammar. Arbitrary projections stay unlinked. The limits
+[documented here](SQL.md#editable-sql-and-operational-limits) provide no
+general sandbox guarantee. Disconnected cold starts require a locally
+served installation and WebAssembly exception handling. Firefox, Safari,
+physical mobile devices and other operating systems were untested.
+Spend was ₹0. No weather retrieval, external query service or deployment.
+The next prompt is `Phase_06_Offline_Exhibition.txt`.

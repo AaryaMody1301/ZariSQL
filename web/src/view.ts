@@ -34,7 +34,7 @@ function inspector(
   select: (tile: Tile) => void,
 ) {
   const image = new ImageData(pixels, WIDTH)
-  const context = $<HTMLCanvasElement>('canvas').getContext('2d')!
+  const context = $<HTMLCanvasElement>('#tile canvas').getContext('2d')!
   const frame = $('#window'),
     tile = $('#tile'),
     outline = $('#outline')
@@ -195,7 +195,7 @@ export function show(
     row.setAttribute('aria-current', 'date')
     const pane = $('.scroll')
     const offset = row.getBoundingClientRect().top - pane.getBoundingClientRect().top
-    if (offset < $('thead').offsetHeight || offset + row.offsetHeight > pane.clientHeight)
+    if (offset < $('.data thead').offsetHeight || offset + row.offsetHeight > pane.clientHeight)
       pane.scrollTop += offset - pane.clientHeight / 2
     inspect(t)
     onSelect(t)

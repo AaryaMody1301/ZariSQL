@@ -182,3 +182,38 @@ tbody tr[aria-current] { background: #e6f2ef }
 #witness:empty { display: none }
 #witness { font-weight: 600 }
 @media(max-width: 740px) { .intro { grid-template-columns: 1fr } .lab .actions { justify-content: start } }
+
+#sql { max-height: none; margin: 20px 0; padding: 0; overflow: visible }
+#sql>summary { padding: 18px 24px; font: 500 1.38rem Fraunces,serif; color: var(--navy) }
+#sql>summary span { margin-left: 12px; font: 550 .92rem "DM Sans",sans-serif; color: var(--green) }
+.sqlbody { padding: 0 clamp(14px,2vw,24px) 22px; font-size: .94rem; line-height: 1.55; overflow-wrap: anywhere }
+#sqlCoverage { background: #edf6f3; border-radius: 8px; color: #145549; padding: 10px 14px }
+#sqlCoverage.limited { color: #77430e; background: #feebc9 }
+.sqlgrid { display: grid; grid-template-columns: minmax(0,1fr) minmax(215px,29%); gap: 24px; margin-block: 18px }
+#sql aside { padding: 15px; background: #f6f5ef; border-radius: 9px; font-size: .85rem }
+#sql h3 { margin: 0; font-size: 1rem }
+#sql aside p, #sqlProof p, #sqlOutput>p { margin-block: 6px }
+#sql .actions,.sqlbar,#verdict { display: flex; align-items: center; gap: 9px; flex-wrap: wrap }
+#sql label { font-size: .82rem; font-weight: 600; display: grid; gap: 4px; min-width: 0 }
+#sql input,#sql select { width: 100%; min-width: 0; min-height: 42px; padding: 7px; border-radius: 7px; border: 1px solid #b8b7bd; font: 500 .9rem "DM Sans",sans-serif; background: white; color: var(--navy) }
+#statement { background: #1b2144; color: #fff9ea; padding: 16px; border-radius: 10px; width: 100%; font: .875rem/1.55 monospace; margin: 0 0 8px; resize: vertical }
+#sqlHint,#sqlCounts,#queryState { font-size: .88rem; color: #525569 }
+#sqlHint { margin: 12px 0 8px }
+#runSQL { color: white; background: var(--green) }
+#sqlOutput { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px }
+#sqlStatus { font-size: .86rem; letter-spacing: .04em; padding: 4px 10px; border-radius: 6px; background: #ffedcc; color: #78420b }
+#sqlStatus[data-state=VERIFIED],#sqlStatus[data-state=RECOVERED] { color: #11564b; background: #e2f5ec }
+#sqlStatus[data-state=INVALID] { color: #832c21; background: #fbe9e5 }
+#sqlValue { font: 500 1.65rem Fraunces,serif }
+#sqlReason { font-weight: 600 }
+#results .grid { overflow: auto; margin-block: 10px; max-height: 350px }
+#results td,#results th { padding: 7px 11px }
+#results th button::after { content: none }
+#results button { padding: 7px 10px }
+#map { height: auto; margin-block: 10px; border-radius: 8px; image-rendering: auto }
+#geometry,#sourceProof { margin-top: 14px; font-size: .9rem }
+#sql .math { max-height: 290px; margin: 12px 0 0; padding: 0 }
+@media (max-width: 820px) {
+  .sqlgrid { grid-template-columns: minmax(0,1fr); gap: 14px }
+  #sql>summary span { display: block; margin: 5px 0 0 }
+}

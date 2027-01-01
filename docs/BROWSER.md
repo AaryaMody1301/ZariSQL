@@ -4,7 +4,9 @@
 
 The [Vite app](../web/) needs a current browser with module workers,
 `DecompressionStream`, `CompressionStream`, typed arrays and Canvas. The production build
-includes the reader worker and local fonts. Serve the contents of
+includes the reader worker, local fonts and a pinned single-thread
+DuckDB-Wasm bundle. The optional [SQL workspace](SQL.md) also requires
+WebAssembly exception handling. Serve the contents of
 `web/dist/` at `/ZariSQL/`. The [quick start](../README.md#phase-03-browser-decoder)
 uses Vite's loopback preview. Use HTTP for loading modules. Opening
 `index.html` directly from the filesystem is unsupported.
@@ -75,8 +77,11 @@ the source identifiers in the header to select the attribution. See
   disposable worker. The pixel buffer transfers to the inspector. The
   worker terminates after the result or on cancellation. Replacement
   aborts earlier work, releases the buffer and object URLs, and removes
-  the old rows, units, inspector and downloads. There is no database
-  worker, service worker, persistent store or automatic sample lookup.
+  the old rows, units, inspector and downloads. **Run SQL** starts a
+  separate in-memory database worker on demand. The first run loads its
+  script and Wasm from the local build. Cancel, reset or replacement
+  terminates this worker. There is no service worker, persistent store
+  or automatic sample lookup.
   Imported text never becomes markup. CSV tokens are fixed column names,
   derived dates, checked integers and blanks.
 - The [typed table](../web/src/table.ts) includes the Python reader's
